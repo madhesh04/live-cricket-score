@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useParams } from "react-router-dom";
 import Index from "./pages/Index";
 import AuthPage from "./pages/AuthPage";
+import AdminPage from "./pages/AdminPage";
 import LiveScorePage from "./pages/LiveScorePage";
 import TVDashboard from "./pages/TVDashboard";
 import NotFound from "./pages/NotFound";
@@ -30,6 +31,7 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/live/:matchId" element={<LiveScoreWrapper />} />
           <Route path="/tv/:matchId" element={<TVDashboardWrapper />} />
           <Route path="*" element={<NotFound />} />
