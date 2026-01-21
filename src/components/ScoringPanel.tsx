@@ -175,8 +175,9 @@ export function ScoringPanel({
       const totalRuns = runs + (extrasType !== 'none' ? extrasRuns : 0);
       const isEndOfOver = isLegalDelivery && (ballsInOver % 6) + 1 === 6;
       
-      // Rotate strike on odd runs
-      const shouldSwapForRuns = totalRuns % 2 === 1;
+      // Rotate strike on odd runs.
+      // User requirement: WIDE balls must NOT trigger any auto swapping.
+      const shouldSwapForRuns = extrasType !== 'wide' && totalRuns % 2 === 1;
       
       // Rotate at end of over (cancels out if already swapped for odd runs)
       if (shouldSwapForRuns !== isEndOfOver) {
