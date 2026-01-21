@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import type { Match, Player, ExtrasType, WicketType } from '@/types/cricket';
+import type { Match, Player, ExtrasType, WicketType, BallEvent } from '@/types/cricket';
 import { Undo2, Check, Flag, RotateCcw, Circle, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +18,7 @@ interface ScoringPanelProps {
   currentOver: number;
   ballsInOver: number;
   lastBallId?: string;
+  lastBallEvent?: BallEvent;
   onBallRecorded: () => void;
 }
 
@@ -48,6 +49,7 @@ export function ScoringPanel({
   currentOver,
   ballsInOver,
   lastBallId,
+  lastBallEvent,
   onBallRecorded,
 }: ScoringPanelProps) {
   const [strikerId, setStrikerId] = useState<string>('');
@@ -68,6 +70,59 @@ export function ScoringPanel({
   const bowlingPlayers = players.filter(p => p.team_id === bowlingTeamId);
 
   const isLegalDelivery = extrasType !== 'wide' && extrasType !== 'no_ball';
+
+  // Track if we've already initialized from last ball (to avoid re-setting on every render)
+  const [initialized, setInitialized] = useState(false);
+
+  // Auto-populate striker/non-striker/bowler from the last ball event
+  // This runs once when the component mounts or when lastBallEvent changes
+  useEffect(() => {
+    if (lastBallEvent && !initialized) {
+      // Set current players from last ball
+      // The striker/non-striker positions might have swapped based on runs scored
+      // so we need to compute the correct positions after that ball
+      
+      const lastRuns = lastBallEvent.runs + lastBallEvent.extras_runs;
+      const wasLegalDelivery = lastBallEvent.is_legal_delivery;
+      const wasWide = lastBallEvent.extras_type === 'wide';
+      
+      // Check if a batsman was dismissed
+      const dismissedId = lastBallEvent.is_wicket ? lastBallEvent.wicket_player_id : null;
+      
+      // Start with the positions from the last ball
+      let newStriker = lastBallEvent.striker_id;
+      let newNonStriker = lastBallEvent.non_striker_id;
+      
+      // Calculate if strike should have rotated (excluding wides)
+      const shouldSwapForRuns = !wasWide && lastRuns % 2 === 1;
+      
+      // Check if end of over (ball 6 of over and was legal)
+      // Note: ball_number in DB is 1-6, so ball 6 = end of over
+      const wasEndOfOver = wasLegalDelivery && lastBallEvent.ball_number === 6;
+      
+      // Apply rotation: XOR logic - swap if exactly one condition is true
+      if (shouldSwapForRuns !== wasEndOfOver) {
+        const temp = newStriker;
+        newStriker = newNonStriker;
+        newNonStriker = temp;
+      }
+      
+      // If someone was dismissed, clear their position
+      if (dismissedId === newStriker) {
+        newStriker = '';
+      } else if (dismissedId === newNonStriker) {
+        newNonStriker = '';
+      }
+      
+      setStrikerId(newStriker || '');
+      setNonStrikerId(newNonStriker || '');
+      setBowlerId(lastBallEvent.bowler_id);
+      setInitialized(true);
+    } else if (!lastBallEvent && !initialized) {
+      // First ball of innings - no previous ball, user must select
+      setInitialized(true);
+    }
+  }, [lastBallEvent, initialized]);
 
   // Auto-set runs based on quick buttons
   useEffect(() => {
