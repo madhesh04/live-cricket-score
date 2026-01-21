@@ -6,6 +6,17 @@ import { useMatch } from '@/hooks/useMatch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScoringPanel } from '@/components/ScoringPanel';
@@ -335,9 +346,35 @@ export default function AdminPage() {
                               </h3>
                               <p className="text-sm text-muted-foreground">{match.venue}</p>
                             </div>
-                            <Button onClick={() => setActiveMatch(match.id)}>
-                              <Play className="w-4 h-4 mr-2" /> Continue Scoring
-                            </Button>
+                            <div className="flex gap-2">
+                              <Button onClick={() => setActiveMatch(match.id)}>
+                                <Play className="w-4 h-4 mr-2" /> Continue Scoring
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Delete Live Match?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      This will permanently delete the match between {teamA?.name} and {teamB?.name}, including all ball-by-ball data. This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      onClick={() => handleDeleteMatch(match.id)}
+                                    >
+                                      Delete Match
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
