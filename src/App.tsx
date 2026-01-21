@@ -2,11 +2,24 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useParams } from "react-router-dom";
 import Index from "./pages/Index";
+import AuthPage from "./pages/AuthPage";
+import LiveScorePage from "./pages/LiveScorePage";
+import TVDashboard from "./pages/TVDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
+
+function LiveScoreWrapper() {
+  const { matchId } = useParams<{ matchId: string }>();
+  return <LiveScorePage matchId={matchId || ''} />;
+}
+
+function TVDashboardWrapper() {
+  const { matchId } = useParams<{ matchId: string }>();
+  return <TVDashboard matchId={matchId || ''} />;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -16,7 +29,9 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/live/:matchId" element={<LiveScoreWrapper />} />
+          <Route path="/tv/:matchId" element={<TVDashboardWrapper />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
