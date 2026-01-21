@@ -12,7 +12,7 @@ import { ScoringPanel } from '@/components/ScoringPanel';
 import { LiveScoreCard } from '@/components/LiveScoreCard';
 import { BallByBall } from '@/components/BallByBall';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus, Users, Trophy, Play, Loader2 } from 'lucide-react';
+import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2 } from 'lucide-react';
 import type { Team, Player, Match, PlayerRole } from '@/types/cricket';
 
 export default function AdminPage() {
@@ -156,6 +156,47 @@ export default function AdminPage() {
 
     toast.success('Match started!');
     setActiveMatch(matchId);
+    fetchData();
+  };
+
+  const handleDeleteTeam = async (teamId: string) => {
+    const teamPlayers = players.filter(p => p.team_id === teamId);
+    const teamMatches = matches.filter(m => m.team_a_id === teamId || m.team_b_id === teamId);
+    
+    if (teamPlayers.length > 0 || teamMatches.length > 0) {
+      toast.error('Cannot delete team with players or matches');
+      return;
+    }
+
+    const { error } = await supabase.from('teams').delete().eq('id', teamId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Team deleted');
+    fetchData();
+  };
+
+  const handleDeletePlayer = async (playerId: string) => {
+    const { error } = await supabase.from('players').delete().eq('id', playerId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Player deleted');
+    fetchData();
+  };
+
+  const handleDeleteMatch = async (matchId: string) => {
+    // Delete ball events first
+    await supabase.from('ball_events').delete().eq('match_id', matchId);
+    
+    const { error } = await supabase.from('matches').delete().eq('id', matchId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Match deleted');
     fetchData();
   };
 
@@ -313,12 +354,13 @@ export default function AdminPage() {
                     const teamA = teams.find(t => t.id === match.team_a_id);
                     const teamB = teams.find(t => t.id === match.team_b_id);
                     return (
-                      <MatchStartCard
+                    <MatchStartCard
                         key={match.id}
                         match={match}
                         teamA={teamA!}
                         teamB={teamB!}
                         onStart={handleStartMatch}
+                        onDelete={handleDeleteMatch}
                       />
                     );
                   })}
@@ -363,23 +405,41 @@ export default function AdminPage() {
 
               {/* Team List */}
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {teams.map(team => (
-                  <Card key={team.id} className="score-card">
-                    <CardContent className="pt-4">
-                      <div className="flex items-center gap-3">
-                        <div className="team-logo w-12 h-12">
-                          <span className="font-display font-bold">{team.short_name.substring(0, 2)}</span>
+                {teams.map(team => {
+                  const teamPlayerCount = players.filter(p => p.team_id === team.id).length;
+                  const teamMatchCount = matches.filter(m => m.team_a_id === team.id || m.team_b_id === team.id).length;
+                  const canDelete = teamPlayerCount === 0 && teamMatchCount === 0;
+                  
+                  return (
+                    <Card key={team.id} className="score-card">
+                      <CardContent className="pt-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="team-logo w-12 h-12">
+                              <span className="font-display font-bold">{team.short_name.substring(0, 2)}</span>
+                            </div>
+                            <div>
+                              <h3 className="font-display font-bold">{team.name}</h3>
+                              <p className="text-sm text-muted-foreground">
+                                {teamPlayerCount} players
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleDeleteTeam(team.id)}
+                            disabled={!canDelete}
+                            title={canDelete ? 'Delete team' : 'Remove players and matches first'}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
-                        <div>
-                          <h3 className="font-display font-bold">{team.name}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            {players.filter(p => p.team_id === team.id).length} players
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </TabsContent>
 
@@ -460,11 +520,21 @@ export default function AdminPage() {
                                   {player.role.replace('_', ' ')}
                                 </p>
                               </div>
-                              {player.jersey_number && (
-                                <span className="font-display font-bold text-primary">
-                                  #{player.jersey_number}
-                                </span>
-                              )}
+                              <div className="flex items-center gap-2">
+                                {player.jersey_number && (
+                                  <span className="font-display font-bold text-primary">
+                                    #{player.jersey_number}
+                                  </span>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                  onClick={() => handleDeletePlayer(player.id)}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
@@ -482,11 +552,12 @@ export default function AdminPage() {
 }
 
 // Match Start Card with Toss
-function MatchStartCard({ match, teamA, teamB, onStart }: {
+function MatchStartCard({ match, teamA, teamB, onStart, onDelete }: {
   match: Match;
   teamA: Team;
   teamB: Team;
   onStart: (matchId: string, tossWinner: string, decision: 'bat' | 'bowl') => void;
+  onDelete: (matchId: string) => void;
 }) {
   const [tossWinner, setTossWinner] = useState('');
   const [tossDecision, setTossDecision] = useState<'bat' | 'bowl'>('bat');
@@ -503,6 +574,14 @@ function MatchStartCard({ match, teamA, teamB, onStart }: {
               {match.venue} • {match.total_overs} Overs
             </p>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={() => onDelete(match.id)}
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-border">

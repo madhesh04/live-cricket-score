@@ -69,29 +69,29 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
   const currentBowler = getCurrentBowler(currentInnings);
 
   return (
-    <div className="tv-mode p-8">
+    <div className="min-h-screen bg-background p-4 lg:p-8 flex flex-col">
       {/* Top Bar - Branding & Time */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <h1 className="font-display text-4xl font-bold gradient-text-primary">
+      <div className="flex items-center justify-between mb-4 lg:mb-8">
+        <div className="flex items-center gap-2 lg:gap-4">
+          <h1 className="font-display text-xl lg:text-4xl font-bold gradient-text-primary">
             CricketScore
           </h1>
           {match.status === 'live' && (
             <div className="live-indicator">
-              <span className="font-display font-bold text-live text-2xl">LIVE</span>
+              <span className="font-display font-bold text-live text-sm lg:text-2xl">LIVE</span>
             </div>
           )}
         </div>
 
-        <div className="font-display text-3xl text-muted-foreground">
+        <div className="font-display text-lg lg:text-3xl text-muted-foreground">
           {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-12 gap-6 h-[calc(100vh-180px)]">
-        {/* Score Card - Takes most space */}
-        <div className="col-span-8">
+      {/* Main Grid - Responsive */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 flex-1 overflow-auto pb-16">
+        {/* Score Card - Full width on mobile, 8 cols on desktop */}
+        <div className="lg:col-span-8">
           <LiveScoreCard
             match={match}
             teamA={teamA}
@@ -103,8 +103,8 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
           />
         </div>
 
-        {/* Right Panel */}
-        <div className="col-span-4 space-y-6 overflow-hidden">
+        {/* Right Panel - Stack on mobile */}
+        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:gap-6">
           <BatsmenCard
             batsmen={batsmen}
             currentStriker={striker}
@@ -118,11 +118,11 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
         </div>
 
         {/* Bottom Panel - Ball by Ball & AI */}
-        <div className="col-span-6">
+        <div className="lg:col-span-6">
           <BallByBall balls={recentBalls} variant="tv" />
         </div>
 
-        <div className="col-span-6">
+        <div className="lg:col-span-6">
           <AIInsightsCard
             match={match}
             teamA={teamA}
@@ -135,9 +135,9 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
       </div>
 
       {/* Match Info Footer */}
-      <div className="absolute bottom-4 left-8 right-8 flex justify-between text-muted-foreground text-lg">
-        <span>{match.venue}</span>
-        <span className="font-display">
+      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border px-4 lg:px-8 py-3 flex justify-between text-muted-foreground text-sm lg:text-lg">
+        <span className="truncate">{match.venue}</span>
+        <span className="font-display truncate ml-4">
           {teamA.name} vs {teamB.name} • {match.total_overs} Overs
         </span>
       </div>
