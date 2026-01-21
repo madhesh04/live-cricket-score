@@ -462,16 +462,21 @@ export default function AdminPage() {
                               </p>
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => handleDeleteTeam(team.id)}
-                            disabled={!canDelete}
-                            title={canDelete ? 'Delete team' : 'Remove players and matches first'}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          {canDelete ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => handleDeleteTeam(team.id)}
+                              title="Delete team"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          ) : (
+                            <div className="text-xs text-muted-foreground max-w-[100px] text-right">
+                              Delete players first
+                            </div>
+                          )}
                         </div>
                       </CardContent>
                     </Card>
