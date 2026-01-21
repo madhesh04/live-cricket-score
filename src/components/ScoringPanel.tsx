@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -71,58 +71,53 @@ export function ScoringPanel({
 
   const isLegalDelivery = extrasType !== 'wide' && extrasType !== 'no_ball';
 
-  // Track if we've already initialized from last ball (to avoid re-setting on every render)
-  const [initialized, setInitialized] = useState(false);
+  const lastAppliedBallIdRef = useRef<string | null>(null);
 
-  // Auto-populate striker/non-striker/bowler from the last ball event
-  // This runs once when the component mounts or when lastBallEvent changes
+  // Auto-populate striker/non-striker/bowler for the *next* ball whenever a new ball is recorded.
+  // Key rule: don't make the scorer re-select every time.
   useEffect(() => {
-    if (lastBallEvent && !initialized) {
-      // Set current players from last ball
-      // The striker/non-striker positions might have swapped based on runs scored
-      // so we need to compute the correct positions after that ball
-      
-      const lastRuns = lastBallEvent.runs + lastBallEvent.extras_runs;
-      const wasLegalDelivery = lastBallEvent.is_legal_delivery;
-      const wasWide = lastBallEvent.extras_type === 'wide';
-      
-      // Check if a batsman was dismissed
-      const dismissedId = lastBallEvent.is_wicket ? lastBallEvent.wicket_player_id : null;
-      
-      // Start with the positions from the last ball
-      let newStriker = lastBallEvent.striker_id;
-      let newNonStriker = lastBallEvent.non_striker_id;
-      
-      // Calculate if strike should have rotated (excluding wides)
-      const shouldSwapForRuns = !wasWide && lastRuns % 2 === 1;
-      
-      // Check if end of over (ball 6 of over and was legal)
-      // Note: ball_number in DB is 1-6, so ball 6 = end of over
-      const wasEndOfOver = wasLegalDelivery && lastBallEvent.ball_number === 6;
-      
-      // Apply rotation: XOR logic - swap if exactly one condition is true
-      if (shouldSwapForRuns !== wasEndOfOver) {
-        const temp = newStriker;
-        newStriker = newNonStriker;
-        newNonStriker = temp;
-      }
-      
-      // If someone was dismissed, clear their position
-      if (dismissedId === newStriker) {
-        newStriker = '';
-      } else if (dismissedId === newNonStriker) {
-        newNonStriker = '';
-      }
-      
-      setStrikerId(newStriker || '');
-      setNonStrikerId(newNonStriker || '');
-      setBowlerId(lastBallEvent.bowler_id);
-      setInitialized(true);
-    } else if (!lastBallEvent && !initialized) {
-      // First ball of innings - no previous ball, user must select
-      setInitialized(true);
+    if (!lastBallEvent?.id) return;
+    if (lastAppliedBallIdRef.current === lastBallEvent.id) return;
+
+    const lastTotalRuns = lastBallEvent.runs + lastBallEvent.extras_runs;
+    const wasLegalDelivery = lastBallEvent.is_legal_delivery;
+    const wasWide = lastBallEvent.extras_type === 'wide';
+
+    // Start with the positions that were used *for* the last ball.
+    let nextStriker = lastBallEvent.striker_id;
+    let nextNonStriker = lastBallEvent.non_striker_id;
+
+    // Rotate strike on odd totals for the delivery.
+    // Requirement: wides must NOT trigger swapping.
+    const swapForRuns = !wasWide && lastTotalRuns % 2 === 1;
+
+    // Rotate at end of over (only if the last delivery was legal).
+    // We use ball_number===6 because it's the 6th legal delivery of that over.
+    const swapForEndOfOver = wasLegalDelivery && lastBallEvent.ball_number === 6;
+
+    // XOR swap (swap if exactly one condition true)
+    if (swapForRuns !== swapForEndOfOver) {
+      [nextStriker, nextNonStriker] = [nextNonStriker, nextStriker];
     }
-  }, [lastBallEvent, initialized]);
+
+    // If wicket fell, clear only the dismissed player's slot.
+    const dismissedId = lastBallEvent.is_wicket ? lastBallEvent.wicket_player_id : null;
+    if (dismissedId && dismissedId === nextStriker) nextStriker = '';
+    if (dismissedId && dismissedId === nextNonStriker) nextNonStriker = '';
+
+    setStrikerId(nextStriker || '');
+    setNonStrikerId(nextNonStriker || '');
+    setBowlerId(lastBallEvent.bowler_id || '');
+
+    lastAppliedBallIdRef.current = lastBallEvent.id;
+  }, [lastBallEvent?.id]);
+
+  // When innings changes (or a new match is loaded), allow auto-population to run again.
+  useEffect(() => {
+    lastAppliedBallIdRef.current = null;
+    // keep existing selections until we have a lastBallEvent for the new innings
+    // (or scorer chooses for the first ball)
+  }, [match.id, currentInnings]);
 
   // Auto-set runs based on quick buttons
   useEffect(() => {
