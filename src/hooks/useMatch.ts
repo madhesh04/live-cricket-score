@@ -17,6 +17,11 @@ export function useMatch(matchId: string | null) {
       return;
     }
 
+    // IMPORTANT: keep UI mounted during refetches.
+    // Only show the blocking spinner on the very first load.
+    const isInitialLoad = match === null;
+    if (isInitialLoad) setLoading(true);
+
     try {
       const { data: matchData, error: matchError } = await supabase
         .from('matches')
@@ -64,9 +69,9 @@ export function useMatch(matchId: string | null) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
     } finally {
-      setLoading(false);
+      if (isInitialLoad) setLoading(false);
     }
-  }, [matchId]);
+  }, [matchId, match]);
 
   useEffect(() => {
     fetchMatch();
