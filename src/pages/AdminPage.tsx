@@ -740,6 +740,7 @@ function ActiveScoringSession({ matchId, teams, allPlayers, onClose, onRefresh }
           currentOver={Math.floor(currentSummary.legal_balls / 6)}
           ballsInOver={currentSummary.legal_balls % 6}
           lastBallId={lastBall?.id}
+          lastBallEvent={lastBall}
           onBallRecorded={() => {
             refetch();
             onRefresh();
