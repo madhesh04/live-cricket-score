@@ -1,0 +1,126 @@
+import { useMatch } from '@/hooks/useMatch';
+import { LiveScoreCard } from '@/components/LiveScoreCard';
+import { BallByBall } from '@/components/BallByBall';
+import { BatsmenCard } from '@/components/BatsmenCard';
+import { BowlerCard } from '@/components/BowlerCard';
+import { AIInsightsCard } from '@/components/AIInsightsCard';
+import { Loader2 } from 'lucide-react';
+
+interface LiveScorePageProps {
+  matchId: string;
+}
+
+export default function LiveScorePage({ matchId }: LiveScorePageProps) {
+  const {
+    match,
+    teamA,
+    teamB,
+    loading,
+    error,
+    getInningsSummary,
+    getBatsmanStats,
+    getBowlerStats,
+    getRecentBalls,
+    getRunRate,
+    getCurrentBatsmen,
+    getCurrentBowler,
+  } = useMatch(matchId);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-12 h-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error || !match || !teamA || !teamB) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="font-display text-2xl font-bold text-destructive mb-2">
+            Match Not Found
+          </h1>
+          <p className="text-muted-foreground">{error || 'Unable to load match data'}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const currentInnings = match.current_innings;
+  const innings1Summary = getInningsSummary(1);
+  const innings2Summary = currentInnings === 2 ? getInningsSummary(2) : undefined;
+  const currentSummary = currentInnings === 1 ? innings1Summary : innings2Summary!;
+  const runRate = getRunRate(currentInnings);
+  const batsmen = getBatsmanStats(currentInnings);
+  const bowlers = getBowlerStats(currentInnings);
+  const recentBalls = getRecentBalls(currentInnings);
+  const [striker] = getCurrentBatsmen(currentInnings);
+  const currentBowler = getCurrentBowler(currentInnings);
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-card/50 backdrop-blur sticky top-0 z-10">
+        <div className="container py-4">
+          <div className="flex items-center justify-between">
+            <h1 className="font-display text-xl font-bold">
+              {teamA.short_name} vs {teamB.short_name}
+            </h1>
+            {match.status === 'live' && (
+              <div className="live-indicator">
+                <span className="font-display font-bold text-live text-sm">LIVE</span>
+              </div>
+            )}
+            {match.status === 'completed' && (
+              <span className="font-display font-bold text-muted-foreground text-sm">
+                COMPLETED
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Score & Ball by Ball */}
+          <div className="lg:col-span-2 space-y-6">
+            <LiveScoreCard
+              match={match}
+              teamA={teamA}
+              teamB={teamB}
+              innings1Summary={innings1Summary}
+              innings2Summary={innings2Summary}
+              runRate={runRate}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <BatsmenCard
+                batsmen={batsmen}
+                currentStriker={striker}
+              />
+              <BowlerCard
+                bowlers={bowlers}
+                currentBowler={currentBowler}
+              />
+            </div>
+
+            <BallByBall balls={recentBalls} />
+          </div>
+
+          {/* Right Column - AI Insights */}
+          <div className="space-y-6">
+            <AIInsightsCard
+              match={match}
+              teamA={teamA}
+              teamB={teamB}
+              innings1Summary={innings1Summary}
+              innings2Summary={innings2Summary}
+            />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

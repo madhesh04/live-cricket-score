@@ -1,0 +1,266 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import type { Match, Team, BallEvent, InningsSummary, BatsmanStats, BowlerStats, Player } from '@/types/cricket';
+
+export function useMatch(matchId: string | null) {
+  const [match, setMatch] = useState<Match | null>(null);
+  const [teamA, setTeamA] = useState<Team | null>(null);
+  const [teamB, setTeamB] = useState<Team | null>(null);
+  const [ballEvents, setBallEvents] = useState<BallEvent[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchMatch = useCallback(async () => {
+    if (!matchId) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data: matchData, error: matchError } = await supabase
+        .from('matches')
+        .select('*')
+        .eq('id', matchId)
+        .single();
+
+      if (matchError) throw matchError;
+      setMatch(matchData as Match);
+
+      // Fetch teams
+      const { data: teamsData } = await supabase
+        .from('teams')
+        .select('*')
+        .in('id', [matchData.team_a_id, matchData.team_b_id]);
+
+      if (teamsData) {
+        const teamAData = teamsData.find(t => t.id === matchData.team_a_id);
+        const teamBData = teamsData.find(t => t.id === matchData.team_b_id);
+        setTeamA(teamAData as Team);
+        setTeamB(teamBData as Team);
+
+        // Fetch players for both teams
+        const { data: playersData } = await supabase
+          .from('players')
+          .select('*')
+          .in('team_id', [matchData.team_a_id, matchData.team_b_id]);
+
+        if (playersData) {
+          setPlayers(playersData as Player[]);
+        }
+      }
+
+      // Fetch ball events
+      const { data: ballData } = await supabase
+        .from('ball_events')
+        .select('*')
+        .eq('match_id', matchId)
+        .eq('is_deleted', false)
+        .order('innings', { ascending: true })
+        .order('over_number', { ascending: true })
+        .order('ball_number', { ascending: true });
+
+      setBallEvents((ballData || []) as BallEvent[]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch match');
+    } finally {
+      setLoading(false);
+    }
+  }, [matchId]);
+
+  useEffect(() => {
+    fetchMatch();
+  }, [fetchMatch]);
+
+  // Real-time subscription
+  useEffect(() => {
+    if (!matchId) return;
+
+    const channel = supabase
+      .channel(`match-${matchId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'ball_events',
+          filter: `match_id=eq.${matchId}`,
+        },
+        () => {
+          fetchMatch();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'matches',
+          filter: `id=eq.${matchId}`,
+        },
+        () => {
+          fetchMatch();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [matchId, fetchMatch]);
+
+  const getInningsSummary = useCallback((innings: number): InningsSummary => {
+    const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
+    const totalRuns = inningsBalls.reduce((sum, b) => sum + b.runs + b.extras_runs, 0);
+    const wickets = inningsBalls.filter(b => b.is_wicket).length;
+    const legalBalls = inningsBalls.filter(b => b.is_legal_delivery).length;
+    const currentOver = Math.floor(legalBalls / 6);
+
+    return {
+      match_id: matchId || '',
+      innings,
+      total_runs: totalRuns,
+      wickets,
+      current_over: currentOver,
+      legal_balls: legalBalls,
+    };
+  }, [ballEvents, matchId]);
+
+  const getBatsmanStats = useCallback((innings: number): BatsmanStats[] => {
+    const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
+    const batsmanMap = new Map<string, BatsmanStats>();
+
+    inningsBalls.forEach(ball => {
+      const strikerId = ball.striker_id;
+      const player = players.find(p => p.id === strikerId);
+      
+      if (!batsmanMap.has(strikerId)) {
+        batsmanMap.set(strikerId, {
+          player_id: strikerId,
+          player_name: player?.name || 'Unknown',
+          runs: 0,
+          balls_faced: 0,
+          fours: 0,
+          sixes: 0,
+          strike_rate: 0,
+          is_out: false,
+        });
+      }
+
+      const stats = batsmanMap.get(strikerId)!;
+      
+      if (ball.is_legal_delivery || ball.extras_type === 'no_ball') {
+        stats.balls_faced++;
+      }
+      
+      stats.runs += ball.runs;
+      if (ball.is_boundary_four) stats.fours++;
+      if (ball.is_boundary_six) stats.sixes++;
+      
+      if (ball.is_wicket && ball.wicket_player_id === strikerId) {
+        stats.is_out = true;
+      }
+
+      stats.strike_rate = stats.balls_faced > 0 
+        ? (stats.runs / stats.balls_faced) * 100 
+        : 0;
+    });
+
+    return Array.from(batsmanMap.values())
+      .sort((a, b) => b.runs - a.runs);
+  }, [ballEvents, players]);
+
+  const getBowlerStats = useCallback((innings: number): BowlerStats[] => {
+    const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
+    const bowlerMap = new Map<string, BowlerStats>();
+
+    inningsBalls.forEach(ball => {
+      const bowlerId = ball.bowler_id;
+      const player = players.find(p => p.id === bowlerId);
+      
+      if (!bowlerMap.has(bowlerId)) {
+        bowlerMap.set(bowlerId, {
+          player_id: bowlerId,
+          player_name: player?.name || 'Unknown',
+          overs: 0,
+          balls: 0,
+          runs_conceded: 0,
+          wickets: 0,
+          economy: 0,
+          maidens: 0,
+        });
+      }
+
+      const stats = bowlerMap.get(bowlerId)!;
+      
+      if (ball.is_legal_delivery) {
+        stats.balls++;
+        stats.overs = Math.floor(stats.balls / 6);
+      }
+      
+      stats.runs_conceded += ball.runs + ball.extras_runs;
+      if (ball.is_wicket && ball.wicket_type !== 'run_out') {
+        stats.wickets++;
+      }
+
+      const oversDecimal = stats.balls / 6;
+      stats.economy = oversDecimal > 0 
+        ? stats.runs_conceded / oversDecimal 
+        : 0;
+    });
+
+    return Array.from(bowlerMap.values())
+      .sort((a, b) => b.wickets - a.wickets || a.economy - b.economy);
+  }, [ballEvents, players]);
+
+  const getRecentBalls = useCallback((innings: number, count: number = 12): BallEvent[] => {
+    return ballEvents
+      .filter(b => b.innings === innings && !b.is_deleted)
+      .slice(-count);
+  }, [ballEvents]);
+
+  const getRunRate = useCallback((innings: number): number => {
+    const summary = getInningsSummary(innings);
+    const overs = summary.legal_balls / 6;
+    return overs > 0 ? summary.total_runs / overs : 0;
+  }, [getInningsSummary]);
+
+  const getCurrentBatsmen = useCallback((innings: number): [string | null, string | null] => {
+    const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
+    if (inningsBalls.length === 0) return [null, null];
+
+    const lastBall = inningsBalls[inningsBalls.length - 1];
+    const outBatsmen = new Set(
+      inningsBalls.filter(b => b.is_wicket).map(b => b.wicket_player_id)
+    );
+
+    const striker = outBatsmen.has(lastBall.striker_id) ? null : lastBall.striker_id;
+    const nonStriker = outBatsmen.has(lastBall.non_striker_id) ? null : lastBall.non_striker_id;
+
+    return [striker, nonStriker];
+  }, [ballEvents]);
+
+  const getCurrentBowler = useCallback((innings: number): string | null => {
+    const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
+    if (inningsBalls.length === 0) return null;
+    return inningsBalls[inningsBalls.length - 1].bowler_id;
+  }, [ballEvents]);
+
+  return {
+    match,
+    teamA,
+    teamB,
+    ballEvents,
+    players,
+    loading,
+    error,
+    refetch: fetchMatch,
+    getInningsSummary,
+    getBatsmanStats,
+    getBowlerStats,
+    getRecentBalls,
+    getRunRate,
+    getCurrentBatsmen,
+    getCurrentBowler,
+  };
+}

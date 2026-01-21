@@ -1,14 +1,130 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Play, Tv, LogIn, Plus, Trophy } from 'lucide-react';
+import type { Match, Team } from '@/types/cricket';
 
-const Index = () => {
+export default function Index() {
+  const { isAuthenticated, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [matches, setMatches] = useState<(Match & { team_a: Team; team_b: Team })[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchMatches();
+  }, []);
+
+  const fetchMatches = async () => {
+    const { data } = await supabase
+      .from('matches')
+      .select('*, team_a:teams!matches_team_a_id_fkey(*), team_b:teams!matches_team_b_id_fkey(*)')
+      .order('created_at', { ascending: false })
+      .limit(10);
+    
+    setMatches((data || []) as any);
+    setLoading(false);
+  };
+
+  const liveMatches = matches.filter(m => m.status === 'live');
+  const recentMatches = matches.filter(m => m.status !== 'live');
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      {/* Hero */}
+      <header className="border-b border-border">
+        <div className="container py-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Trophy className="w-8 h-8 text-primary" />
+            <h1 className="font-display text-3xl font-bold">CricketScore</h1>
+          </div>
+          <div className="flex gap-3">
+            {isAuthenticated ? (
+              <>
+                <Button variant="secondary" onClick={() => navigate('/admin')}>
+                  <Plus className="w-4 h-4 mr-2" /> Admin
+                </Button>
+                <Button variant="ghost" onClick={() => signOut()}>Sign Out</Button>
+              </>
+            ) : (
+              <Button onClick={() => navigate('/auth')}>
+                <LogIn className="w-4 h-4 mr-2" /> Scorer Login
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="container py-8">
+        {/* Live Matches */}
+        {liveMatches.length > 0 && (
+          <section className="mb-10">
+            <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-live animate-pulse" />
+              Live Matches
+            </h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              {liveMatches.map(match => (
+                <Card key={match.id} className="score-card hover:border-primary/50 transition-colors">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-display text-xl">
+                      {match.team_a?.short_name} vs {match.team_b?.short_name}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground mb-4">{match.venue} • {match.total_overs} Overs</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={() => navigate(`/live/${match.id}`)}>
+                        <Play className="w-4 h-4 mr-1" /> Watch Live
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => navigate(`/tv/${match.id}`)}>
+                        <Tv className="w-4 h-4 mr-1" /> TV Mode
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recent/Scheduled */}
+        <section>
+          <h2 className="font-display text-2xl font-bold mb-4">Matches</h2>
+          {loading ? (
+            <p className="text-muted-foreground">Loading...</p>
+          ) : matches.length === 0 ? (
+            <Card className="score-card text-center py-12">
+              <p className="text-muted-foreground mb-4">No matches yet</p>
+              {isAuthenticated && (
+                <Button onClick={() => navigate('/admin')}>Create First Match</Button>
+              )}
+            </Card>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {recentMatches.map(match => (
+                <Card key={match.id} className="score-card">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-display text-lg">
+                      {match.team_a?.short_name} vs {match.team_b?.short_name}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-3">
+                      {match.status === 'completed' ? 'Completed' : 'Scheduled'} • {match.total_overs} Overs
+                    </p>
+                    <Button size="sm" variant="secondary" onClick={() => navigate(`/live/${match.id}`)}>
+                      View
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
     </div>
   );
-};
-
-export default Index;
+}
