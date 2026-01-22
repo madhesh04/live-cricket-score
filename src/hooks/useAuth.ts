@@ -2,10 +2,27 @@ import { useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
+type AppRole = 'admin' | 'user' | null;
+
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [role, setRole] = useState<AppRole>(null);
   const [loading, setLoading] = useState(true);
+
+  const fetchUserRole = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .maybeSingle();
+    
+    if (!error && data) {
+      setRole(data.role as AppRole);
+    } else {
+      setRole('user'); // Default to user if no role found
+    }
+  };
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -13,6 +30,15 @@ export function useAuth() {
       (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
+        
+        // Defer role fetching to avoid deadlock
+        if (session?.user) {
+          setTimeout(() => {
+            fetchUserRole(session.user.id);
+          }, 0);
+        } else {
+          setRole(null);
+        }
         setLoading(false);
       }
     );
@@ -21,6 +47,10 @@ export function useAuth() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        fetchUserRole(session.user.id);
+      }
       setLoading(false);
     });
 
@@ -50,16 +80,20 @@ export function useAuth() {
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
+    setRole(null);
     return { error };
   };
 
   return {
     user,
     session,
+    role,
     loading,
     signIn,
     signUp,
     signOut,
     isAuthenticated: !!user,
+    isAdmin: role === 'admin',
+    isUser: role === 'user',
   };
 }

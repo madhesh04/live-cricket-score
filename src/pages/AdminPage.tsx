@@ -35,7 +35,7 @@ import type { Tournament, TournamentFormat, TeamStanding } from '@/types/tournam
 
 export default function AdminPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, isAdmin, loading: authLoading } = useAuth();
   
   const [teams, setTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
@@ -69,14 +69,20 @@ export default function AdminPage() {
   const [matchOvers, setMatchOvers] = useState('20');
   const [matchVenue, setMatchVenue] = useState('');
 
+  // Redirect non-admins
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      navigate('/auth');
+    if (!authLoading) {
+      if (!isAuthenticated) {
+        navigate('/auth');
+      } else if (!isAdmin) {
+        toast.error('Access denied. Admin privileges required.');
+        navigate('/');
+      }
     }
-  }, [authLoading, isAuthenticated, navigate]);
+  }, [authLoading, isAuthenticated, isAdmin, navigate]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && isAdmin) {
       fetchData();
     }
   }, [isAuthenticated]);

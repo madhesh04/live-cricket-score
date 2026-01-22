@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Play, Tv, LogIn, Plus, Trophy } from 'lucide-react';
+import { Play, Tv, LogIn, Plus, Trophy, Shield, User } from 'lucide-react';
 import type { Match, Team } from '@/types/cricket';
 
 export default function Index() {
-  const { isAuthenticated, signOut } = useAuth();
+  const { isAuthenticated, isAdmin, role, signOut, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [matches, setMatches] = useState<(Match & { team_a: Team; team_b: Team })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,17 +40,36 @@ export default function Index() {
             <Trophy className="w-8 h-8 text-primary" />
             <h1 className="font-display text-3xl font-bold">CricketScore</h1>
           </div>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
             {isAuthenticated ? (
               <>
-                <Button variant="secondary" onClick={() => navigate('/admin')}>
-                  <Plus className="w-4 h-4 mr-2" /> Admin
-                </Button>
+                {/* Role Badge */}
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted text-sm">
+                  {isAdmin ? (
+                    <>
+                      <Shield className="w-4 h-4 text-primary" />
+                      <span className="text-primary font-medium">Admin</span>
+                    </>
+                  ) : (
+                    <>
+                      <User className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">Viewer</span>
+                    </>
+                  )}
+                </div>
+                
+                {/* Admin Button - Only for admins */}
+                {isAdmin && (
+                  <Button variant="secondary" onClick={() => navigate('/admin')}>
+                    <Plus className="w-4 h-4 mr-2" /> Admin
+                  </Button>
+                )}
+                
                 <Button variant="ghost" onClick={() => signOut()}>Sign Out</Button>
               </>
             ) : (
               <Button onClick={() => navigate('/auth')}>
-                <LogIn className="w-4 h-4 mr-2" /> Scorer Login
+                <LogIn className="w-4 h-4 mr-2" /> Login
               </Button>
             )}
           </div>
@@ -98,7 +117,7 @@ export default function Index() {
           ) : matches.length === 0 ? (
             <Card className="score-card text-center py-12">
               <p className="text-muted-foreground mb-4">No matches yet</p>
-              {isAuthenticated && (
+              {isAdmin && (
                 <Button onClick={() => navigate('/admin')}>Create First Match</Button>
               )}
             </Card>
@@ -115,9 +134,14 @@ export default function Index() {
                     <p className="text-sm text-muted-foreground mb-3">
                       {match.status === 'completed' ? 'Completed' : 'Scheduled'} • {match.total_overs} Overs
                     </p>
-                    <Button size="sm" variant="secondary" onClick={() => navigate(`/live/${match.id}`)}>
-                      View
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => navigate(`/live/${match.id}`)}>
+                        <Play className="w-4 h-4 mr-1" /> View
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => navigate(`/tv/${match.id}`)}>
+                        <Tv className="w-4 h-4 mr-1" /> TV
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
