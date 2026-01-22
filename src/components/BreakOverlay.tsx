@@ -1,11 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Coffee, Clock, Timer, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import sponsorLogo from '@/assets/sponsor-logo.png';
 import adBanner from '@/assets/ad-banner.png';
-
-// Audio file path - will be loaded dynamically if available
-const BREAK_AMBIENT_MUSIC_URL = '/break-ambient.mp3';
+import { startAmbientAudio, stopAmbientAudio, muteAmbientAudio } from '@/lib/ambientAudio';
 
 interface BreakOverlayProps {
   isActive: boolean;
@@ -22,49 +20,21 @@ export function BreakOverlay({
 }: BreakOverlayProps) {
   const [now, setNow] = useState(new Date());
   const [isMuted, setIsMuted] = useState(false);
-  const [hasAudio, setHasAudio] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const isTv = variant === 'tv';
 
   // Handle ambient music playback
   useEffect(() => {
     if (isActive) {
-      // Create and play audio from public folder
-      const audio = new Audio(BREAK_AMBIENT_MUSIC_URL);
-      audio.loop = true;
-      audio.volume = 0.3;
-      
-      // Check if audio file exists
-      audio.addEventListener('canplaythrough', () => {
-        setHasAudio(true);
-        audioRef.current = audio;
-        audio.play().catch((err) => {
-          console.warn('Audio autoplay blocked:', err);
-        });
-      });
-      
-      audio.addEventListener('error', () => {
-        setHasAudio(false);
-        console.warn('Break ambient music not found at', BREAK_AMBIENT_MUSIC_URL);
-      });
-      
-      audio.load();
-      
+      startAmbientAudio();
       return () => {
-        audio.pause();
-        audio.currentTime = 0;
-        audioRef.current = null;
+        stopAmbientAudio();
       };
-    } else {
-      setHasAudio(false);
     }
   }, [isActive]);
 
   // Handle mute toggle
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.muted = isMuted;
-    }
+    muteAmbientAudio(isMuted);
   }, [isMuted]);
 
   useEffect(() => {
@@ -176,20 +146,18 @@ export function BreakOverlay({
                   </span>
                 </div>
                 
-                {/* Mute/Unmute Button - Only show if audio is available */}
-                {hasAudio && (
-                  <button
-                    onClick={() => setIsMuted(!isMuted)}
-                    className={`${isTv ? 'p-3' : 'p-2'} rounded-full bg-muted/50 hover:bg-muted transition-colors`}
-                    aria-label={isMuted ? 'Unmute' : 'Mute'}
-                  >
-                    {isMuted ? (
-                      <VolumeX className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
-                    ) : (
-                      <Volume2 className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
-                    )}
-                  </button>
-                )}
+                {/* Mute/Unmute Button */}
+                <button
+                  onClick={() => setIsMuted(!isMuted)}
+                  className={`${isTv ? 'p-3' : 'p-2'} rounded-full bg-muted/50 hover:bg-muted transition-colors`}
+                  aria-label={isMuted ? 'Unmute' : 'Mute'}
+                >
+                  {isMuted ? (
+                    <VolumeX className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
+                  ) : (
+                    <Volume2 className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
+                  )}
+                </button>
               </div>
             </div>
           </div>
