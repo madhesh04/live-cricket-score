@@ -1,4 +1,5 @@
 import { useMatch } from '@/hooks/useMatch';
+import { useCelebrations } from '@/hooks/useCelebrations';
 import { LiveScoreCard } from '@/components/LiveScoreCard';
 import { BallByBall } from '@/components/BallByBall';
 import { BatsmenCard } from '@/components/BatsmenCard';
@@ -6,6 +7,7 @@ import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
 import { SummaryOverlay } from '@/components/SummaryOverlay';
 import { BreakOverlay } from '@/components/BreakOverlay';
+import { CelebrationOverlay } from '@/components/CelebrationOverlay';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -64,6 +66,14 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
   const currentBowler = getCurrentBowler(currentInnings);
   const showSummary = match.show_summary_on_live;
 
+  // Celebrations for 4s, 6s, wickets, 50s, 100s
+  const { currentCelebration, dismissCelebration } = useCelebrations({
+    ballEvents,
+    batsmen,
+    currentInnings,
+    enabled: match.status === 'live',
+  });
+
   // Ensure BOTH batsmen at the crease render, even if one hasn't faced a ball yet
   // (so they may be missing from getBatsmanStats(), which is striker-based).
   const batsmenAtCrease: BatsmanStats[] = [striker, nonStriker]
@@ -87,6 +97,15 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
 
   return (
     <>
+      {/* Celebration Overlay */}
+      {currentCelebration && (
+        <CelebrationOverlay
+          type={currentCelebration.type}
+          playerName={currentCelebration.playerName}
+          onDismiss={dismissCelebration}
+        />
+      )}
+
       {/* Break Overlay */}
       <BreakOverlay 
         isActive={match.is_break_active || false} 
