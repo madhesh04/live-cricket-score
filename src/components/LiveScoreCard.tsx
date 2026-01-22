@@ -39,9 +39,10 @@ export function LiveScoreCard({
   const currentSummary = match.current_innings === 1 ? innings1Summary : innings2Summary;
   const previousSummary = match.current_innings === 2 ? innings1Summary : null;
 
-  const oversDisplay = currentSummary 
-    ? `${Math.floor(currentSummary.legal_balls / 6)}.${currentSummary.legal_balls % 6}`
-    : '0.0';
+  const completedOvers = currentSummary ? Math.floor(currentSummary.legal_balls / 6) : 0;
+  const ballsInOver = currentSummary ? currentSummary.legal_balls % 6 : 0;
+  const oversDisplay = `${completedOvers}.${ballsInOver}`;
+  const totalOversDisplay = match.total_overs;
 
   const targetInfo = useMemo(() => {
     if (match.current_innings === 2 && previousSummary) {
@@ -121,10 +122,19 @@ export function LiveScoreCard({
             <span className="text-muted-foreground">{currentSummary?.wickets || 0}</span>
           </div>
           <div className={`overs-display text-muted-foreground`}>
-            ({oversDisplay}) Overs
+            ({oversDisplay} / {totalOversDisplay}) Overs
           </div>
         </div>
       </div>
+
+      {/* Break Overlay */}
+      {match.is_break_active && (
+        <div className={`mt-4 p-4 bg-amber-500/20 border border-amber-500/40 rounded-lg text-center ${isTv ? 'text-2xl' : 'text-lg'}`}>
+          <span className="font-display font-bold text-amber-500 animate-pulse">
+            ⏸️ BREAK IN PROGRESS
+          </span>
+        </div>
+      )}
 
       {/* Run Rate & Target */}
       <div className={`flex gap-4 flex-wrap ${isTv ? 'text-xl' : 'text-sm'}`}>

@@ -134,10 +134,12 @@ export type Database = {
           created_at: string
           current_innings: number | null
           id: string
+          is_break_active: boolean | null
           is_super_over: boolean | null
           match_date: string | null
           parent_match_id: string | null
           result: string | null
+          show_summary_on_live: boolean | null
           status: Database["public"]["Enums"]["match_status"]
           team_a_id: string
           team_b_id: string
@@ -153,10 +155,12 @@ export type Database = {
           created_at?: string
           current_innings?: number | null
           id?: string
+          is_break_active?: boolean | null
           is_super_over?: boolean | null
           match_date?: string | null
           parent_match_id?: string | null
           result?: string | null
+          show_summary_on_live?: boolean | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id: string
           team_b_id: string
@@ -172,10 +176,12 @@ export type Database = {
           created_at?: string
           current_innings?: number | null
           id?: string
+          is_break_active?: boolean | null
           is_super_over?: boolean | null
           match_date?: string | null
           parent_match_id?: string | null
           result?: string | null
+          show_summary_on_live?: boolean | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id?: string
           team_b_id?: string

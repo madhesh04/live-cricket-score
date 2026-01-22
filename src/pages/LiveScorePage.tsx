@@ -4,6 +4,7 @@ import { BallByBall } from '@/components/BallByBall';
 import { BatsmenCard } from '@/components/BatsmenCard';
 import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
+import { MatchSummaryPanel } from '@/components/MatchSummaryPanel';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -59,6 +60,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
   const recentBalls = getRecentBalls(currentInnings);
   const [striker, nonStriker] = getCurrentBatsmen(currentInnings);
   const currentBowler = getCurrentBowler(currentInnings);
+  const showSummary = match.show_summary_on_live;
 
   // Ensure BOTH batsmen at the crease render, even if one hasn't faced a ball yet
   // (so they may be missing from getBatsmanStats(), which is striker-based).
@@ -130,6 +132,19 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
             </div>
 
             <BallByBall balls={recentBalls} />
+
+            {/* Summary Panel - Only shown when admin enables it */}
+            {showSummary && (
+              <MatchSummaryPanel
+                match={match}
+                teamA={teamA}
+                teamB={teamB}
+                batsmen={batsmen}
+                bowlers={bowlers}
+                currentStriker={striker}
+                currentNonStriker={nonStriker}
+              />
+            )}
           </div>
 
           {/* Right Column - AI Insights */}

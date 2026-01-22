@@ -16,8 +16,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import type { Match, Player, ExtrasType, WicketType, BallEvent, InningsSummary } from '@/types/cricket';
-import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal } from 'lucide-react';
+import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 
 interface ScoringPanelProps {
   match: Match;
@@ -392,15 +393,90 @@ export function ScoringPanel({
     onBallRecorded();
   };
 
+  // Auto-end innings when overs are completed
+  useEffect(() => {
+    if (!match || !innings1Summary) return;
+    
+    const currentSummary = currentInnings === 1 ? innings1Summary : innings2Summary;
+    if (!currentSummary) return;
+    
+    const totalLegalBalls = match.total_overs * 6;
+    const isAllOut = currentSummary.wickets >= 10;
+    const isOversComplete = currentSummary.legal_balls >= totalLegalBalls;
+    
+    if ((isAllOut || isOversComplete) && match.status === 'live') {
+      // Auto-trigger end of innings
+      handleEndInnings();
+    }
+  }, [innings1Summary?.legal_balls, innings1Summary?.wickets, innings2Summary?.legal_balls, innings2Summary?.wickets, match?.total_overs, currentInnings]);
+
+  // Toggle summary visibility on live view
+  const handleToggleSummary = async () => {
+    const newValue = !match.show_summary_on_live;
+    await supabase
+      .from('matches')
+      .update({ show_summary_on_live: newValue })
+      .eq('id', match.id);
+    toast.success(newValue ? 'Summary visible on live view' : 'Summary hidden on live view');
+    onBallRecorded();
+  };
+
+  // Toggle break mode
+  const handleToggleBreak = async () => {
+    const newValue = !match.is_break_active;
+    await supabase
+      .from('matches')
+      .update({ is_break_active: newValue })
+      .eq('id', match.id);
+    toast.success(newValue ? 'Break started' : 'Break ended');
+    onBallRecorded();
+  };
+
   return (
     <div className="admin-panel p-6 space-y-6">
       {/* Header with Over Info */}
       <div className="flex items-center justify-between">
         <h2 className="font-display text-2xl font-bold">Scoring Panel</h2>
-        <Badge variant="outline" className="font-display text-lg px-4 py-2">
-          Over {currentOver + 1}.{ballsInOver % 6}
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Badge variant="outline" className="font-display text-lg px-4 py-2">
+            Over {currentOver + 1}.{ballsInOver % 6} / {match.total_overs}
+          </Badge>
+        </div>
       </div>
+
+      {/* Admin Controls for Live View */}
+      <Card className="bg-muted/30 border-border">
+        <CardContent className="py-4 space-y-4">
+          <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
+            Live View Controls
+          </h3>
+          <div className="flex flex-wrap gap-4">
+            {/* Summary Toggle */}
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={match.show_summary_on_live || false}
+                onCheckedChange={handleToggleSummary}
+              />
+              <label className="flex items-center gap-2 text-sm">
+                {match.show_summary_on_live ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                Show Summary
+              </label>
+            </div>
+            
+            {/* Break Toggle */}
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={match.is_break_active || false}
+                onCheckedChange={handleToggleBreak}
+              />
+              <label className="flex items-center gap-2 text-sm">
+                {match.is_break_active ? <Pause className="w-4 h-4 text-amber-500" /> : <Play className="w-4 h-4" />}
+                Break Mode
+              </label>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Current Ball Info Card */}
       <Card className="bg-primary/5 border-primary/20">
