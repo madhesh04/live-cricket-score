@@ -235,12 +235,33 @@ export function useMatch(matchId: string | null) {
     if (inningsBalls.length === 0) return [null, null];
 
     const lastBall = inningsBalls[inningsBalls.length - 1];
+
+    // Dismissed batsmen in this innings
     const outBatsmen = new Set(
-      inningsBalls.filter(b => b.is_wicket).map(b => b.wicket_player_id)
+      inningsBalls.filter(b => b.is_wicket && b.wicket_player_id).map(b => b.wicket_player_id)
     );
 
-    const striker = outBatsmen.has(lastBall.striker_id) ? null : lastBall.striker_id;
-    const nonStriker = outBatsmen.has(lastBall.non_striker_id) ? null : lastBall.non_striker_id;
+    // Start with positions recorded on the last ball
+    let striker: string | null = lastBall.striker_id;
+    let nonStriker: string | null = lastBall.non_striker_id;
+
+    // Apply strike rotation that would occur AFTER the last ball:
+    // 1. Swap on odd total runs (excluding wides)
+    // 2. Swap at end of over (ball 6 and legal)
+    const totalRuns = lastBall.runs + lastBall.extras_runs;
+    const wasWide = lastBall.extras_type === 'wide';
+    const wasLegal = lastBall.is_legal_delivery;
+    const wasEndOfOver = wasLegal && lastBall.ball_number === 6;
+
+    const swapForRuns = !wasWide && totalRuns % 2 === 1;
+    // XOR: swap if exactly one condition is true
+    if (swapForRuns !== wasEndOfOver) {
+      [striker, nonStriker] = [nonStriker, striker];
+    }
+
+    // Mark dismissed batsman as null
+    if (outBatsmen.has(striker)) striker = null;
+    if (outBatsmen.has(nonStriker)) nonStriker = null;
 
     return [striker, nonStriker];
   }, [ballEvents]);
