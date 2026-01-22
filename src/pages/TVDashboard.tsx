@@ -111,7 +111,8 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
         isActive={match.is_break_active || false} 
         durationSeconds={match.break_duration_seconds || 300}
         startedAt={match.break_started_at}
-        variant="tv" 
+        variant="tv"
+        audioEnabled={(match as any).break_audio_enabled || false}
       />
 
       {/* Summary Overlay */}

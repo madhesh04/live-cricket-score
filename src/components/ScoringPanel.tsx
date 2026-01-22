@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import type { Match, Player, ExtrasType, WicketType, BallEvent, InningsSummary } from '@/types/cricket';
-import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play, Timer } from 'lucide-react';
+import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play, Timer, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -444,6 +444,18 @@ export function ScoringPanel({
     onBallRecorded();
   };
 
+  // Toggle break audio
+  const handleToggleBreakAudio = async () => {
+    const newValue = !(match as any).break_audio_enabled;
+    
+    await supabase
+      .from('matches')
+      .update({ break_audio_enabled: newValue })
+      .eq('id', match.id);
+    toast.success(newValue ? 'Break audio enabled' : 'Break audio disabled');
+    onBallRecorded();
+  };
+
   return (
     <div className="admin-panel p-6 space-y-6">
       {/* Header with Over Info */}
@@ -484,6 +496,18 @@ export function ScoringPanel({
               <label className="flex items-center gap-2 text-sm">
                 {match.is_break_active ? <Pause className="w-4 h-4 text-amber-500" /> : <Play className="w-4 h-4" />}
                 Break Mode
+              </label>
+            </div>
+
+            {/* Break Audio Toggle */}
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={(match as any).break_audio_enabled || false}
+                onCheckedChange={handleToggleBreakAudio}
+              />
+              <label className="flex items-center gap-2 text-sm">
+                {(match as any).break_audio_enabled ? <Volume2 className="w-4 h-4 text-primary" /> : <VolumeX className="w-4 h-4" />}
+                Break Audio
               </label>
             </div>
             

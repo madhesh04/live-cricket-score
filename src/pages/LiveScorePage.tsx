@@ -111,6 +111,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
         isActive={match.is_break_active || false} 
         durationSeconds={match.break_duration_seconds || 300}
         startedAt={match.break_started_at}
+        audioEnabled={(match as any).break_audio_enabled || false}
       />
 
       {/* Summary Overlay - Shows previous innings data when in 2nd innings */}
