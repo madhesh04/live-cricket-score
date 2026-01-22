@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,10 +17,22 @@ const authSchema = z.object({
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const { isAuthenticated, role, loading: authLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+  // Redirect based on role after login
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && role) {
+      if (role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
+    }
+  }, [isAuthenticated, role, authLoading, navigate]);
 
   const validate = () => {
     const result = authSchema.safeParse({ email, password });
@@ -53,7 +66,7 @@ export default function AuthPage() {
     }
 
     toast.success('Welcome back!');
-    navigate('/');
+    // Navigation handled by useEffect
   };
 
   const handleSignUp = async () => {
@@ -81,6 +94,14 @@ export default function AuthPage() {
     toast.success('Account created! You can now sign in.');
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
@@ -97,10 +118,10 @@ export default function AuthPage() {
         <Card className="bg-card/50 backdrop-blur border-border">
           <CardHeader>
             <CardTitle className="font-display text-2xl text-center">
-              Scorer Login
+              Login
             </CardTitle>
             <CardDescription className="text-center">
-              Sign in to score matches and access admin features
+              Admins can score matches • Users can view live matches
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -115,7 +136,7 @@ export default function AuthPage() {
                   <label className="text-sm font-medium">Email</label>
                   <Input
                     type="email"
-                    placeholder="scorer@example.com"
+                    placeholder="user@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="bg-input"
@@ -159,7 +180,7 @@ export default function AuthPage() {
                   <label className="text-sm font-medium">Email</label>
                   <Input
                     type="email"
-                    placeholder="scorer@example.com"
+                    placeholder="user@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="bg-input"
@@ -196,6 +217,10 @@ export default function AuthPage() {
                   )}
                   Create Account
                 </Button>
+
+                <p className="text-xs text-muted-foreground text-center">
+                  New accounts are created as viewers. Contact admin for scorer access.
+                </p>
               </TabsContent>
             </Tabs>
           </CardContent>
