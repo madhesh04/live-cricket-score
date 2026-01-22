@@ -134,7 +134,10 @@ export type Database = {
           created_at: string
           current_innings: number | null
           id: string
+          is_super_over: boolean | null
           match_date: string | null
+          parent_match_id: string | null
+          result: string | null
           status: Database["public"]["Enums"]["match_status"]
           team_a_id: string
           team_b_id: string
@@ -143,12 +146,16 @@ export type Database = {
           total_overs: number
           updated_at: string
           venue: string | null
+          winner_team_id: string | null
         }
         Insert: {
           created_at?: string
           current_innings?: number | null
           id?: string
+          is_super_over?: boolean | null
           match_date?: string | null
+          parent_match_id?: string | null
+          result?: string | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id: string
           team_b_id: string
@@ -157,12 +164,16 @@ export type Database = {
           total_overs?: number
           updated_at?: string
           venue?: string | null
+          winner_team_id?: string | null
         }
         Update: {
           created_at?: string
           current_innings?: number | null
           id?: string
+          is_super_over?: boolean | null
           match_date?: string | null
+          parent_match_id?: string | null
+          result?: string | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id?: string
           team_b_id?: string
@@ -171,6 +182,7 @@ export type Database = {
           total_overs?: number
           updated_at?: string
           venue?: string | null
+          winner_team_id?: string | null
         }
         Relationships: [
           {
