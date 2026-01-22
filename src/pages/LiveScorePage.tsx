@@ -33,6 +33,17 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
     getCurrentBowler,
   } = useMatch(matchId);
 
+  // All hooks MUST be called before any early returns
+  const currentInnings = match?.current_innings || 1;
+  const batsmen = match ? getBatsmanStats(currentInnings) : [];
+  
+  const { currentCelebration, dismissCelebration } = useCelebrations({
+    ballEvents,
+    batsmen,
+    currentInnings,
+    enabled: match?.status === 'live',
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -54,25 +65,14 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
     );
   }
 
-  const currentInnings = match.current_innings;
   const innings1Summary = getInningsSummary(1);
   const innings2Summary = currentInnings === 2 ? getInningsSummary(2) : undefined;
-  const currentSummary = currentInnings === 1 ? innings1Summary : innings2Summary!;
   const runRate = getRunRate(currentInnings);
-  const batsmen = getBatsmanStats(currentInnings);
   const bowlers = getBowlerStats(currentInnings);
   const recentBalls = getRecentBalls(currentInnings);
   const [striker, nonStriker] = getCurrentBatsmen(currentInnings);
   const currentBowler = getCurrentBowler(currentInnings);
   const showSummary = match.show_summary_on_live;
-
-  // Celebrations for 4s, 6s, wickets, 50s, 100s
-  const { currentCelebration, dismissCelebration } = useCelebrations({
-    ballEvents,
-    batsmen,
-    currentInnings,
-    enabled: match.status === 'live',
-  });
 
   // Ensure BOTH batsmen at the crease render, even if one hasn't faced a ball yet
   // (so they may be missing from getBatsmanStats(), which is striker-based).
