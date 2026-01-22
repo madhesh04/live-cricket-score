@@ -22,8 +22,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScoringPanel } from '@/components/ScoringPanel';
 import { LiveScoreCard } from '@/components/LiveScoreCard';
 import { BallByBall } from '@/components/BallByBall';
+import { MatchSummaryModal } from '@/components/MatchSummaryModal';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal } from 'lucide-react';
+import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal, Eye } from 'lucide-react';
 import type { Team, Player, Match, PlayerRole } from '@/types/cricket';
 
 export default function AdminPage() {
@@ -35,6 +36,7 @@ export default function AdminPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeMatch, setActiveMatch] = useState<string | null>(null);
+  const [selectedHistoryMatch, setSelectedHistoryMatch] = useState<Match | null>(null);
 
   // Form states
   const [newTeamName, setNewTeamName] = useState('');
@@ -453,64 +455,87 @@ export default function AdminPage() {
                     const winner = match.winner_team_id ? teams.find(t => t.id === match.winner_team_id) : null;
                     
                     return (
-                      <Card key={match.id} className="score-card bg-muted/30">
+                      <Card 
+                        key={match.id} 
+                        className="score-card bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
+                        onClick={() => setSelectedHistoryMatch(match)}
+                      >
                         <CardContent className="pt-4">
                           <div className="flex items-center justify-between">
-                            <div>
-                              <h3 className="font-display font-bold">
-                                {teamA?.short_name} vs {teamB?.short_name}
-                              </h3>
-                              <div className="flex items-center gap-2 mt-1">
-                                {match.result === 'tied' && (
-                                  <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
-                                    <Equal className="w-3 h-3" />
-                                    Match Tied
-                                  </span>
-                                )}
-                                {match.result === 'super_over' && (
-                                  <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
-                                    <Zap className="w-3 h-3" />
-                                    Decided by Super Over
-                                  </span>
-                                )}
-                                {match.result === 'won' && winner && (
-                                  <span className="inline-flex items-center gap-1 text-sm text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
-                                    <Trophy className="w-3 h-3" />
-                                    {winner.short_name} Won
-                                  </span>
-                                )}
-                                {!match.result && (
-                                  <span className="text-sm text-muted-foreground">Completed</span>
-                                )}
-                                {match.is_super_over && (
-                                  <span className="text-xs text-muted-foreground">(Super Over)</span>
-                                )}
+                            <div className="flex items-center gap-4">
+                              <div>
+                                <h3 className="font-display font-bold">
+                                  {teamA?.short_name} vs {teamB?.short_name}
+                                </h3>
+                                <div className="flex items-center gap-2 mt-1">
+                                  {match.result === 'tied' && (
+                                    <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                                      <Equal className="w-3 h-3" />
+                                      Match Tied
+                                    </span>
+                                  )}
+                                  {match.result === 'super_over' && (
+                                    <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                                      <Zap className="w-3 h-3" />
+                                      Decided by Super Over
+                                    </span>
+                                  )}
+                                  {match.result === 'won' && winner && (
+                                    <span className="inline-flex items-center gap-1 text-sm text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
+                                      <Trophy className="w-3 h-3" />
+                                      {winner.short_name} Won
+                                    </span>
+                                  )}
+                                  {!match.result && (
+                                    <span className="text-sm text-muted-foreground">Completed</span>
+                                  )}
+                                  {match.is_super_over && (
+                                    <span className="text-xs text-muted-foreground">(Super Over)</span>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Completed Match?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    This will permanently delete the match between {teamA?.name} and {teamB?.name}, including all ball-by-ball data.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                    onClick={() => handleDeleteMatch(match.id)}
+                            <div className="flex items-center gap-2">
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedHistoryMatch(match);
+                                }}
+                              >
+                                <Eye className="w-4 h-4 mr-2" /> View Details
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                    onClick={(e) => e.stopPropagation()}
                                   >
-                                    Delete
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Delete Completed Match?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      This will permanently delete the match between {teamA?.name} and {teamB?.name}, including all ball-by-ball data.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      onClick={() => handleDeleteMatch(match.id)}
+                                    >
+                                      Delete
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -518,6 +543,14 @@ export default function AdminPage() {
                   })}
                 </div>
               )}
+
+              {/* Match Summary Modal */}
+              <MatchSummaryModal
+                match={selectedHistoryMatch}
+                teams={teams}
+                open={!!selectedHistoryMatch}
+                onClose={() => setSelectedHistoryMatch(null)}
+              />
             </TabsContent>
 
             {/* Teams Tab */}
