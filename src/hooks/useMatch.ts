@@ -10,9 +10,7 @@ export function useMatch(matchId: string | null) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Use ref to track if initial load is done to avoid infinite loops
-  const hasLoadedRef = useRef(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const fetchMatch = useCallback(async () => {
     if (!matchId) {
@@ -21,7 +19,7 @@ export function useMatch(matchId: string | null) {
     }
 
     // Only show blocking spinner on the very first load
-    const isInitialLoad = !hasLoadedRef.current;
+    const isInitialLoad = !hasLoaded;
     if (isInitialLoad) setLoading(true);
 
     try {
@@ -69,13 +67,13 @@ export function useMatch(matchId: string | null) {
       }
 
       setBallEvents((ballResult.data || []) as BallEvent[]);
-      hasLoadedRef.current = true;
+      setHasLoaded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
     } finally {
       if (isInitialLoad) setLoading(false);
     }
-  }, [matchId]); // Removed 'match' from dependencies to prevent infinite loop
+  }, [matchId, hasLoaded]);
 
   useEffect(() => {
     fetchMatch();
@@ -119,7 +117,6 @@ export function useMatch(matchId: string | null) {
   }, [matchId, fetchMatch]);
 
   // Fallback polling: ensures UI updates even if realtime is unavailable or delayed.
-  // Kept lightweight to avoid excess load.
   useEffect(() => {
     if (!matchId) return;
 
@@ -252,6 +249,11 @@ export function useMatch(matchId: string | null) {
 
     const lastBall = inningsBalls[inningsBalls.length - 1];
 
+    // Dismissed batsmen in this innings
+    const outBatsmen = new Set(
+      inningsBalls.filter(b => b.is_wicket && b.wicket_player_id).map(b => b.wicket_player_id)
+    );
+
     // Start with positions recorded on the last ball
     let striker: string | null = lastBall.striker_id;
     let nonStriker: string | null = lastBall.non_striker_id;
@@ -269,6 +271,11 @@ export function useMatch(matchId: string | null) {
     if (swapForRuns !== wasEndOfOver) {
       [striker, nonStriker] = [nonStriker, striker];
     }
+
+    // If a batsman was dismissed on the last ball, we still show them until
+    // the next ball is recorded with the replacement. This ensures we always
+    // display two names (the viewer doesn't see an empty slot mid-over).
+    // The new batsman will appear as soon as the scorer submits the next delivery.
 
     return [striker, nonStriker];
   }, [ballEvents]);
