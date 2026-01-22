@@ -94,16 +94,16 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
         startedAt={match.break_started_at}
       />
 
-      {/* Summary Overlay */}
+      {/* Summary Overlay - Shows previous innings data when in 2nd innings */}
       <SummaryOverlay
         isOpen={showSummary || false}
         match={match}
         teamA={teamA}
         teamB={teamB}
-        batsmen={batsmen}
-        bowlers={bowlers}
+        batsmen={currentInnings === 2 ? getBatsmanStats(1) : batsmen}
+        bowlers={currentInnings === 2 ? getBowlerStats(1) : bowlers}
         ballEvents={ballEvents}
-        currentInnings={currentInnings}
+        currentInnings={currentInnings === 2 ? 1 : currentInnings}
       />
 
       <div className="min-h-screen bg-background">
