@@ -28,9 +28,40 @@ export function AIInsightsCard({
   const isTv = variant === 'tv';
   const totalBalls = innings1Summary.legal_balls + (innings2Summary?.legal_balls || 0);
 
+  // Determine which team batted first based on toss
+  // If toss winner chose to bat, they bat first; if bowl, opponent bats first
+  const getBattingTeams = () => {
+    const tossWinnerId = match.toss_winner_id;
+    const tossDecision = match.toss_decision;
+    
+    let battingTeamInnings1: string;
+    let battingTeamInnings2: string;
+    
+    if (tossWinnerId && tossDecision) {
+      const tossWinner = tossWinnerId === teamA.id ? teamA : teamB;
+      const tossLoser = tossWinnerId === teamA.id ? teamB : teamA;
+      
+      if (tossDecision === 'bat') {
+        battingTeamInnings1 = tossWinner.short_name;
+        battingTeamInnings2 = tossLoser.short_name;
+      } else {
+        battingTeamInnings1 = tossLoser.short_name;
+        battingTeamInnings2 = tossWinner.short_name;
+      }
+    } else {
+      // Default: teamA bats first
+      battingTeamInnings1 = teamA.short_name;
+      battingTeamInnings2 = teamB.short_name;
+    }
+    
+    return { battingTeamInnings1, battingTeamInnings2 };
+  };
+
   const fetchInsights = async () => {
     setLoading(true);
     setError(null);
+
+    const { battingTeamInnings1, battingTeamInnings2 } = getBattingTeams();
 
     try {
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cricket-ai-insights`, {
@@ -50,6 +81,8 @@ export function AIInsightsCard({
           teamB: { name: teamB.name, short_name: teamB.short_name },
           innings1Summary,
           innings2Summary,
+          battingTeamInnings1,
+          battingTeamInnings2,
         }),
       });
 
