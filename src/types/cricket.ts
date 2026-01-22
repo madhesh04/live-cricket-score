@@ -1,5 +1,6 @@
 export type PlayerRole = 'batsman' | 'bowler' | 'all_rounder' | 'wicket_keeper';
 export type MatchStatus = 'scheduled' | 'live' | 'completed';
+export type MatchResult = 'won' | 'tied' | 'super_over' | 'no_result' | null;
 export type ExtrasType = 'none' | 'wide' | 'no_ball' | 'bye' | 'leg_bye' | 'penalty';
 export type WicketType = 'none' | 'bowled' | 'caught' | 'lbw' | 'run_out' | 'stumped' | 'hit_wicket' | 'retired' | 'timed_out' | 'obstructing';
 
@@ -37,6 +38,10 @@ export interface Match {
   updated_at: string;
   team_a?: Team;
   team_b?: Team;
+  result?: MatchResult;
+  winner_team_id?: string;
+  is_super_over?: boolean;
+  parent_match_id?: string;
 }
 
 export interface BallEvent {

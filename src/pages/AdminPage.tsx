@@ -23,7 +23,7 @@ import { ScoringPanel } from '@/components/ScoringPanel';
 import { LiveScoreCard } from '@/components/LiveScoreCard';
 import { BallByBall } from '@/components/BallByBall';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal } from 'lucide-react';
 import type { Team, Player, Match, PlayerRole } from '@/types/cricket';
 
 export default function AdminPage() {
@@ -219,8 +219,10 @@ export default function AdminPage() {
     );
   }
 
-  const liveMatches = matches.filter(m => m.status === 'live');
+  const liveMatches = matches.filter(m => m.status === 'live' && !m.is_super_over);
+  const superOverMatches = matches.filter(m => m.status === 'live' && m.is_super_over);
   const scheduledMatches = matches.filter(m => m.status === 'scheduled');
+  const completedMatches = matches.filter(m => m.status === 'completed');
 
   return (
     <div className="min-h-screen bg-background">
@@ -399,6 +401,119 @@ export default function AdminPage() {
                         onStart={handleStartMatch}
                         onDelete={handleDeleteMatch}
                       />
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Super Over Matches */}
+              {superOverMatches.length > 0 && (
+                <div className="space-y-4">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-amber-500" />
+                    Super Over In Progress
+                  </h2>
+                  {superOverMatches.map(match => {
+                    const teamA = teams.find(t => t.id === match.team_a_id);
+                    const teamB = teams.find(t => t.id === match.team_b_id);
+                    return (
+                      <Card key={match.id} className="score-card border-amber-500/50">
+                        <CardContent className="pt-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Zap className="w-5 h-5 text-amber-500" />
+                              <div>
+                                <h3 className="font-display font-bold">
+                                  {teamA?.short_name} vs {teamB?.short_name}
+                                </h3>
+                                <p className="text-sm text-amber-600">Super Over</p>
+                              </div>
+                            </div>
+                            <Button onClick={() => setActiveMatch(match.id)}>
+                              <Play className="w-4 h-4 mr-2" /> Continue Super Over
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Match History */}
+              {completedMatches.length > 0 && (
+                <div className="space-y-4">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                    <History className="w-5 h-5 text-muted-foreground" />
+                    Match History
+                  </h2>
+                  {completedMatches.map(match => {
+                    const teamA = teams.find(t => t.id === match.team_a_id);
+                    const teamB = teams.find(t => t.id === match.team_b_id);
+                    const winner = match.winner_team_id ? teams.find(t => t.id === match.winner_team_id) : null;
+                    
+                    return (
+                      <Card key={match.id} className="score-card bg-muted/30">
+                        <CardContent className="pt-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-display font-bold">
+                                {teamA?.short_name} vs {teamB?.short_name}
+                              </h3>
+                              <div className="flex items-center gap-2 mt-1">
+                                {match.result === 'tied' && (
+                                  <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                                    <Equal className="w-3 h-3" />
+                                    Match Tied
+                                  </span>
+                                )}
+                                {match.result === 'super_over' && (
+                                  <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                                    <Zap className="w-3 h-3" />
+                                    Decided by Super Over
+                                  </span>
+                                )}
+                                {match.result === 'won' && winner && (
+                                  <span className="inline-flex items-center gap-1 text-sm text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
+                                    <Trophy className="w-3 h-3" />
+                                    {winner.short_name} Won
+                                  </span>
+                                )}
+                                {!match.result && (
+                                  <span className="text-sm text-muted-foreground">Completed</span>
+                                )}
+                                {match.is_super_over && (
+                                  <span className="text-xs text-muted-foreground">(Super Over)</span>
+                                )}
+                              </div>
+                            </div>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete Completed Match?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    This will permanently delete the match between {teamA?.name} and {teamB?.name}, including all ball-by-ball data.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    onClick={() => handleDeleteMatch(match.id)}
+                                  >
+                                    Delete
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </CardContent>
+                      </Card>
                     );
                   })}
                 </div>
@@ -761,6 +876,10 @@ function ActiveScoringSession({ matchId, teams, allPlayers, onClose, onRefresh }
           ballsInOver={currentSummary.legal_balls % 6}
           lastBallId={lastBall?.id}
           lastBallEvent={lastBall}
+          innings1Summary={innings1Summary}
+          innings2Summary={innings2Summary}
+          teamAName={teamA?.short_name}
+          teamBName={teamB?.short_name}
           onBallRecorded={() => {
             refetch();
             onRefresh();

@@ -4,9 +4,19 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import type { Match, Player, ExtrasType, WicketType, BallEvent } from '@/types/cricket';
-import { Undo2, Check, Flag, RotateCcw, Circle, Zap } from 'lucide-react';
+import type { Match, Player, ExtrasType, WicketType, BallEvent, InningsSummary } from '@/types/cricket';
+import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ScoringPanelProps {
@@ -21,6 +31,10 @@ interface ScoringPanelProps {
   lastBallId?: string;
   lastBallEvent?: BallEvent;
   onBallRecorded: () => void;
+  innings1Summary?: InningsSummary;
+  innings2Summary?: InningsSummary;
+  teamAName?: string;
+  teamBName?: string;
 }
 
 const EXTRAS_OPTIONS: { value: ExtrasType; label: string }[] = [
@@ -53,6 +67,10 @@ export function ScoringPanel({
   lastBallId,
   lastBallEvent,
   onBallRecorded,
+  innings1Summary,
+  innings2Summary,
+  teamAName,
+  teamBName,
 }: ScoringPanelProps) {
   const [strikerId, setStrikerId] = useState<string>('');
   const [nonStrikerId, setNonStrikerId] = useState<string>('');
@@ -66,7 +84,7 @@ export function ScoringPanel({
   const [isWicket, setIsWicket] = useState(false);
   const [wicketType, setWicketType] = useState<WicketType>('none');
   const [wicketPlayerId, setWicketPlayerId] = useState<string>('');
-  // submitting state removed - using optimistic updates now
+  const [showTieDialog, setShowTieDialog] = useState(false);
 
   const battingPlayers = players.filter(p => p.team_id === battingTeamId);
   const bowlingPlayers = players.filter(p => p.team_id === bowlingTeamId);
@@ -285,9 +303,28 @@ export function ScoringPanel({
 
   const handleEndInnings = async () => {
     if (currentInnings >= 2) {
+      // Check if it's a tie
+      const team1Score = innings1Summary?.total_runs ?? 0;
+      const team2Score = innings2Summary?.total_runs ?? 0;
+      
+      if (team1Score === team2Score) {
+        // Show tie dialog for super over option
+        setShowTieDialog(true);
+        return;
+      }
+      
+      // Determine winner
+      const winnerId = team2Score > team1Score 
+        ? (match.toss_decision === 'bat' ? (match.toss_winner_id === match.team_a_id ? match.team_b_id : match.team_a_id) : match.toss_winner_id)
+        : (match.toss_decision === 'bat' ? match.toss_winner_id : (match.toss_winner_id === match.team_a_id ? match.team_b_id : match.team_a_id));
+      
       await supabase
         .from('matches')
-        .update({ status: 'completed' })
+        .update({ 
+          status: 'completed',
+          result: 'won',
+          winner_team_id: winnerId
+        })
         .eq('id', match.id);
       toast.success('Match completed!');
     } else {
@@ -300,6 +337,57 @@ export function ScoringPanel({
       setBowlerId('');
       toast.success('Second innings started');
     }
+    onBallRecorded();
+  };
+
+  const handleEndMatchAsTied = async () => {
+    await supabase
+      .from('matches')
+      .update({ 
+        status: 'completed',
+        result: 'tied'
+      })
+      .eq('id', match.id);
+    setShowTieDialog(false);
+    toast.success('Match ended as TIED!');
+    onBallRecorded();
+  };
+
+  const handleStartSuperOver = async () => {
+    // Create a new super over match linked to this match
+    const { data: superOverMatch, error } = await supabase
+      .from('matches')
+      .insert({
+        team_a_id: match.team_a_id,
+        team_b_id: match.team_b_id,
+        total_overs: 1,
+        status: 'live',
+        toss_winner_id: match.toss_winner_id,
+        toss_decision: match.toss_decision,
+        current_innings: 1,
+        venue: match.venue,
+        is_super_over: true,
+        parent_match_id: match.id,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      toast.error('Failed to start super over');
+      return;
+    }
+
+    // Mark original match as super_over result
+    await supabase
+      .from('matches')
+      .update({ 
+        status: 'completed',
+        result: 'super_over'
+      })
+      .eq('id', match.id);
+    
+    setShowTieDialog(false);
+    toast.success('Super Over started! Switch to the new match.');
     onBallRecorded();
   };
 
@@ -616,6 +704,42 @@ export function ScoringPanel({
         <p>✓ Strike rotates automatically at end of over</p>
         <p>✓ Dismissed batsman is cleared for new selection</p>
       </div>
+
+      {/* Tie Dialog */}
+      <AlertDialog open={showTieDialog} onOpenChange={setShowTieDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Equal className="w-5 h-5 text-amber-500" />
+              Match Tied!
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                Both teams scored <strong>{innings1Summary?.total_runs ?? 0} runs</strong>.
+              </p>
+              <p>How would you like to proceed?</p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={handleEndMatchAsTied}
+              className="border-amber-500 text-amber-600 hover:bg-amber-50"
+            >
+              <Equal className="w-4 h-4 mr-2" />
+              End as Tied
+            </Button>
+            <Button
+              onClick={handleStartSuperOver}
+              className="bg-primary"
+            >
+              <Trophy className="w-4 h-4 mr-2" />
+              Start Super Over
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
