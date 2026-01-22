@@ -6,6 +6,7 @@ import { BatsmenCard } from '@/components/BatsmenCard';
 import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
 import { MatchSummaryPanel } from '@/components/MatchSummaryPanel';
+import { MatchChartsPanel } from '@/components/MatchChartsPanel';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -20,6 +21,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
     match,
     teamA,
     teamB,
+    ballEvents,
     players,
     loading,
     error,
@@ -153,6 +155,17 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
             bowlers={bowlers}
             currentStriker={striker}
             currentNonStriker={nonStriker}
+            variant="tv"
+          />
+        </div>
+
+        {/* Charts Panel - Full Width */}
+        <div className="lg:col-span-12">
+          <MatchChartsPanel
+            ballEvents={ballEvents}
+            currentInnings={currentInnings}
+            teamA={teamA}
+            teamB={teamB}
             variant="tv"
           />
         </div>
