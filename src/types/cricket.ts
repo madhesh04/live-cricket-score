@@ -43,6 +43,8 @@ export interface Match {
   is_super_over?: boolean;
   parent_match_id?: string;
   tournament_id?: string;
+  show_summary_on_live?: boolean;
+  is_break_active?: boolean;
 }
 
 export interface BallEvent {
