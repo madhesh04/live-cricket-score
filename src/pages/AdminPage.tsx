@@ -36,7 +36,7 @@ import type { Tournament, TournamentFormat, TeamStanding } from '@/types/tournam
 
 export default function AdminPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, isAdmin, loading: authLoading } = useAuth();
+  const { isAuthenticated, isAdmin, role, loading: authLoading } = useAuth();
   
   const [teams, setTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
@@ -72,21 +72,28 @@ export default function AdminPage() {
 
   // Redirect non-admins
   useEffect(() => {
-    if (!authLoading) {
-      if (!isAuthenticated) {
-        navigate('/auth');
-      } else if (!isAdmin) {
-        toast.error('Access denied. Admin privileges required.');
-        navigate('/');
-      }
+    // Wait until auth + role are fully resolved to avoid false redirects
+    if (authLoading) return;
+    if (isAuthenticated && role === null) return;
+
+    if (!isAuthenticated) {
+      navigate('/auth');
+      return;
     }
-  }, [authLoading, isAuthenticated, isAdmin, navigate]);
+
+    if (!isAdmin) {
+      toast.error('Access denied. Admin privileges required.');
+      navigate('/');
+    }
+  }, [authLoading, isAuthenticated, isAdmin, role, navigate]);
 
   useEffect(() => {
+    // Ensure we fetch once admin status is confirmed (isAdmin may arrive after session)
+    if (authLoading) return;
     if (isAuthenticated && isAdmin) {
       fetchData();
     }
-  }, [isAuthenticated]);
+  }, [authLoading, isAuthenticated, isAdmin]);
 
   const fetchData = async () => {
     setLoading(true);
