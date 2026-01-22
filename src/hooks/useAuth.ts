@@ -11,15 +11,21 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   const fetchUserRole = async (userId: string) => {
+    console.log('[useAuth] Fetching role for user:', userId);
+    
     const { data, error } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', userId)
       .maybeSingle();
     
+    console.log('[useAuth] Role fetch result:', { data, error });
+    
     if (!error && data) {
+      console.log('[useAuth] Setting role to:', data.role);
       setRole(data.role as AppRole);
     } else {
+      console.log('[useAuth] No role found or error, defaulting to user');
       setRole('user'); // Default to user if no role found
     }
   };
