@@ -4,11 +4,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { AreaChart, Area, XAxis, YAxis, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { Trophy, Target, Zap, TrendingUp, User, Calendar, MapPin, Clock, Equal } from 'lucide-react';
+import { Trophy, Target, Zap, TrendingUp, User, Calendar, MapPin, Clock, Equal, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { exportToExcel, exportToPDF } from '@/lib/matchExport';
 import type { Match, Team, Player, BallEvent, BatsmanStats, BowlerStats } from '@/types/cricket';
 
 interface MatchSummaryModalProps {
@@ -262,7 +264,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                 )}
               </div>
             </div>
-            <div className="text-right">
+            <div className="flex items-center gap-2">
               {match.result === 'tied' && (
                 <Badge variant="secondary" className="bg-amber-100 text-amber-700 text-lg px-4 py-2">
                   <Equal className="w-4 h-4 mr-2" /> Match Tied
@@ -278,6 +280,62 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                   <Trophy className="w-4 h-4 mr-2" /> {winner.name} Won
                 </Badge>
               )}
+              
+              {/* Download Buttons */}
+              <div className="flex gap-2 ml-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!teamA || !teamB || !batting1Team || !batting2Team) return;
+                    exportToExcel({
+                      match,
+                      teamA,
+                      teamB,
+                      batting1Team,
+                      batting2Team,
+                      innings1,
+                      innings2,
+                      batsmen1: getBatsmanStats(1),
+                      batsmen2: getBatsmanStats(2),
+                      bowlers1: getBowlerStats(1),
+                      bowlers2: getBowlerStats(2),
+                      winner,
+                    });
+                  }}
+                  disabled={loading}
+                  className="gap-2"
+                >
+                  <FileSpreadsheet className="w-4 h-4" />
+                  Excel
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!teamA || !teamB || !batting1Team || !batting2Team) return;
+                    exportToPDF({
+                      match,
+                      teamA,
+                      teamB,
+                      batting1Team,
+                      batting2Team,
+                      innings1,
+                      innings2,
+                      batsmen1: getBatsmanStats(1),
+                      batsmen2: getBatsmanStats(2),
+                      bowlers1: getBowlerStats(1),
+                      bowlers2: getBowlerStats(2),
+                      winner,
+                    });
+                  }}
+                  disabled={loading}
+                  className="gap-2"
+                >
+                  <FileText className="w-4 h-4" />
+                  PDF
+                </Button>
+              </div>
             </div>
           </div>
         </DialogHeader>
