@@ -29,7 +29,8 @@ import { MatchSummaryModal } from '@/components/MatchSummaryModal';
 import { TournamentCard } from '@/components/TournamentCard';
 import { PointsTable } from '@/components/PointsTable';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal, Eye, Award, Calendar } from 'lucide-react';
+import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal, Eye, Award, Calendar, Shield } from 'lucide-react';
+import { UserManagement } from '@/components/UserManagement';
 import type { Team, Player, Match, PlayerRole } from '@/types/cricket';
 import type { Tournament, TournamentFormat, TeamStanding } from '@/types/tournament';
 
@@ -522,11 +523,15 @@ export default function AdminPage() {
 
         {!activeMatch && !activeTournament && (
           <Tabs defaultValue="matches" className="space-y-6">
-            <TabsList className="grid w-full max-w-lg grid-cols-4">
+            <TabsList className="grid w-full max-w-2xl grid-cols-5">
               <TabsTrigger value="matches">Matches</TabsTrigger>
               <TabsTrigger value="tournaments">Tournaments</TabsTrigger>
               <TabsTrigger value="teams">Teams</TabsTrigger>
               <TabsTrigger value="players">Players</TabsTrigger>
+              <TabsTrigger value="users" className="flex items-center gap-1">
+                <Shield className="w-3 h-3" />
+                Users
+              </TabsTrigger>
             </TabsList>
 
             {/* Matches Tab */}
@@ -1248,6 +1253,11 @@ export default function AdminPage() {
                   </div>
                 );
               })}
+            </TabsContent>
+
+            {/* Users Tab */}
+            <TabsContent value="users" className="space-y-6">
+              <UserManagement />
             </TabsContent>
           </Tabs>
         )}
