@@ -872,17 +872,40 @@ export default function AdminPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Overs Per Match</label>
-                      <Select value={tournamentOvers} onValueChange={setTournamentOvers}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select overs" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="5">5 Overs</SelectItem>
-                          <SelectItem value="10">10 Overs</SelectItem>
-                          <SelectItem value="20">20 Overs (T20)</SelectItem>
-                          <SelectItem value="50">50 Overs (ODI)</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <div className="flex gap-2">
+                        <Select 
+                          value={['5', '10', '20', '50'].includes(tournamentOvers) ? tournamentOvers : 'custom'} 
+                          onValueChange={(val) => {
+                            if (val === 'custom') {
+                              setTournamentOvers('');
+                            } else {
+                              setTournamentOvers(val);
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="flex-1">
+                            <SelectValue placeholder="Select overs" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="5">5 Overs</SelectItem>
+                            <SelectItem value="10">10 Overs</SelectItem>
+                            <SelectItem value="20">20 Overs (T20)</SelectItem>
+                            <SelectItem value="50">50 Overs (ODI)</SelectItem>
+                            <SelectItem value="custom">Custom</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {!['5', '10', '20', '50'].includes(tournamentOvers) && (
+                          <Input
+                            type="number"
+                            min="1"
+                            max="100"
+                            placeholder="Overs"
+                            className="w-24"
+                            value={tournamentOvers}
+                            onChange={(e) => setTournamentOvers(e.target.value)}
+                          />
+                        )}
+                      </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Venue (Optional)</label>
