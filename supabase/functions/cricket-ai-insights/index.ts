@@ -74,7 +74,27 @@ Provide a JSON response with:
       throw new Error("Invalid AI response format");
     }
     
-    const insights = JSON.parse(jsonMatch[0]);
+    const rawInsights = JSON.parse(jsonMatch[0]);
+    
+    // Normalize winProbability to always use teamA/teamB keys
+    let winProbability = { teamA: 50, teamB: 50 };
+    if (rawInsights.winProbability) {
+      const wp = rawInsights.winProbability;
+      // Handle various possible key formats from AI
+      const teamAProb = wp.teamA ?? wp.team_a ?? wp[teamA.short_name] ?? wp[teamA.name] ?? 50;
+      const teamBProb = wp.teamB ?? wp.team_b ?? wp[teamB.short_name] ?? wp[teamB.name] ?? 50;
+      winProbability = {
+        teamA: typeof teamAProb === 'number' ? teamAProb : parseFloat(teamAProb) || 50,
+        teamB: typeof teamBProb === 'number' ? teamBProb : parseFloat(teamBProb) || 50,
+      };
+    }
+    
+    const insights = {
+      summary: rawInsights.summary || "Match in progress",
+      prediction: rawInsights.prediction || "Analysis pending",
+      winProbability,
+      keyFactors: Array.isArray(rawInsights.keyFactors) ? rawInsights.keyFactors : [],
+    };
 
     return new Response(JSON.stringify(insights), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
