@@ -127,15 +127,6 @@ export function LiveScoreCard({
         </div>
       </div>
 
-      {/* Break Overlay */}
-      {match.is_break_active && (
-        <div className={`mt-4 p-4 bg-amber-500/20 border border-amber-500/40 rounded-lg text-center ${isTv ? 'text-2xl' : 'text-lg'}`}>
-          <span className="font-display font-bold text-amber-500 animate-pulse">
-            ⏸️ BREAK IN PROGRESS
-          </span>
-        </div>
-      )}
-
       {/* Run Rate & Target */}
       <div className={`flex gap-4 flex-wrap ${isTv ? 'text-xl' : 'text-sm'}`}>
         <div className="run-rate-badge">

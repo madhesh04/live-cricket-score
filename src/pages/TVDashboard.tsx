@@ -9,6 +9,8 @@ import { AIInsightsCard } from '@/components/AIInsightsCard';
 import { MatchSummaryPanel } from '@/components/MatchSummaryPanel';
 import { MatchChartsPanel } from '@/components/MatchChartsPanel';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
+import { SummaryOverlay } from '@/components/SummaryOverlay';
+import { BreakOverlay } from '@/components/BreakOverlay';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -104,6 +106,22 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
 
   return (
     <>
+      {/* Break Overlay */}
+      <BreakOverlay isActive={match.is_break_active || false} variant="tv" />
+
+      {/* Summary Overlay */}
+      <SummaryOverlay
+        isOpen={match.show_summary_on_live || false}
+        match={match}
+        teamA={teamA}
+        teamB={teamB}
+        batsmen={batsmen}
+        bowlers={bowlers}
+        ballEvents={ballEvents}
+        currentInnings={currentInnings}
+        variant="tv"
+      />
+
       {/* Celebration Overlay */}
       {currentCelebration && (
         <CelebrationOverlay
