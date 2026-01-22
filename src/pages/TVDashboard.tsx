@@ -5,6 +5,7 @@ import { BallByBall } from '@/components/BallByBall';
 import { BatsmenCard } from '@/components/BatsmenCard';
 import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
+import { MatchSummaryPanel } from '@/components/MatchSummaryPanel';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -138,12 +139,26 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
           />
         </div>
 
-        {/* Bottom Panel - Ball by Ball & AI */}
+        {/* Bottom Panel - Ball by Ball & Match Summary */}
         <div className="lg:col-span-6">
           <BallByBall balls={recentBalls} variant="tv" />
         </div>
 
         <div className="lg:col-span-6">
+          <MatchSummaryPanel
+            match={match}
+            teamA={teamA}
+            teamB={teamB}
+            batsmen={batsmen}
+            bowlers={bowlers}
+            currentStriker={striker}
+            currentNonStriker={nonStriker}
+            variant="tv"
+          />
+        </div>
+
+        {/* AI Insights - Full Width */}
+        <div className="lg:col-span-12">
           <AIInsightsCard
             match={match}
             teamA={teamA}
