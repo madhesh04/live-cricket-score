@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { formatNRR, getNRRColorClass, calculateNRR } from '@/lib/nrr';
 import type { Match, Team, InningsSummary } from '@/types/cricket';
 
 interface LiveScoreCardProps {
@@ -31,6 +32,10 @@ export function LiveScoreCard({
       : (match.toss_winner_id === teamA.id ? teamA : teamB);
   }, [match, teamA, teamB]);
 
+  const bowlingTeam = useMemo(() => {
+    return battingTeam.id === teamA.id ? teamB : teamA;
+  }, [battingTeam, teamA, teamB]);
+
   const currentSummary = match.current_innings === 1 ? innings1Summary : innings2Summary;
   const previousSummary = match.current_innings === 2 ? innings1Summary : null;
 
@@ -48,6 +53,29 @@ export function LiveScoreCard({
     }
     return null;
   }, [match, previousSummary, currentSummary]);
+
+  // Calculate live NRR for the batting team in current match
+  const liveNRR = useMemo(() => {
+    if (!currentSummary) return null;
+    
+    const runsScored = currentSummary.total_runs;
+    const ballsFaced = currentSummary.legal_balls;
+    
+    if (match.current_innings === 1) {
+      // In 1st innings, we don't have conceded runs yet, show projected NRR
+      return null;
+    }
+    
+    if (previousSummary) {
+      // 2nd innings: calculate NRR
+      const runsConceded = previousSummary.total_runs;
+      const ballsBowled = previousSummary.legal_balls;
+      
+      return calculateNRR(runsScored, ballsFaced, runsConceded, ballsBowled, true);
+    }
+    
+    return null;
+  }, [currentSummary, previousSummary, match.current_innings]);
 
   const isTv = variant === 'tv';
 
@@ -117,13 +145,20 @@ export function LiveScoreCard({
             </div>
           </>
         )}
+
+        {/* Live NRR for 2nd innings */}
+        {liveNRR !== null && (
+          <div className={`run-rate-badge ${getNRRColorClass(liveNRR)}`}>
+            NRR: {formatNRR(liveNRR)}
+          </div>
+        )}
       </div>
 
       {/* Previous Innings (if 2nd innings) */}
       {previousSummary && (
         <div className={`mt-4 pt-4 border-t border-border ${isTv ? 'text-xl' : 'text-sm'}`}>
           <span className="text-muted-foreground">
-            {battingTeam.id === teamA.id ? teamB.short_name : teamA.short_name}: {' '}
+            {bowlingTeam.short_name}: {' '}
           </span>
           <span className="font-display font-bold">
             {previousSummary.total_runs}/{previousSummary.wickets}

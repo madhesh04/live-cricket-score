@@ -144,6 +144,7 @@ export type Database = {
           toss_decision: string | null
           toss_winner_id: string | null
           total_overs: number
+          tournament_id: string | null
           updated_at: string
           venue: string | null
           winner_team_id: string | null
@@ -162,6 +163,7 @@ export type Database = {
           toss_decision?: string | null
           toss_winner_id?: string | null
           total_overs?: number
+          tournament_id?: string | null
           updated_at?: string
           venue?: string | null
           winner_team_id?: string | null
@@ -180,6 +182,7 @@ export type Database = {
           toss_decision?: string | null
           toss_winner_id?: string | null
           total_overs?: number
+          tournament_id?: string | null
           updated_at?: string
           venue?: string | null
           winner_team_id?: string | null
@@ -204,6 +207,13 @@ export type Database = {
             columns: ["toss_winner_id"]
             isOneToOne: false
             referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
             referencedColumns: ["id"]
           },
         ]
@@ -273,6 +283,99 @@ export type Database = {
         }
         Relationships: []
       }
+      tournament_teams: {
+        Row: {
+          created_at: string
+          group_name: string | null
+          id: string
+          team_id: string
+          tournament_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_name?: string | null
+          id?: string
+          team_id: string
+          tournament_id: string
+        }
+        Update: {
+          created_at?: string
+          group_name?: string | null
+          id?: string
+          team_id?: string
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_teams_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_teams_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournaments: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_date: string | null
+          format: Database["public"]["Enums"]["tournament_format"]
+          id: string
+          loss_points: number
+          name: string
+          no_result_points: number
+          overs_per_match: number
+          start_date: string | null
+          status: Database["public"]["Enums"]["tournament_status"]
+          tie_points: number
+          updated_at: string
+          venue: string | null
+          win_points: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          format?: Database["public"]["Enums"]["tournament_format"]
+          id?: string
+          loss_points?: number
+          name: string
+          no_result_points?: number
+          overs_per_match?: number
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["tournament_status"]
+          tie_points?: number
+          updated_at?: string
+          venue?: string | null
+          win_points?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          format?: Database["public"]["Enums"]["tournament_format"]
+          id?: string
+          loss_points?: number
+          name?: string
+          no_result_points?: number
+          overs_per_match?: number
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["tournament_status"]
+          tie_points?: number
+          updated_at?: string
+          venue?: string | null
+          win_points?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       innings_summary: {
@@ -302,6 +405,12 @@ export type Database = {
       extras_type: "none" | "wide" | "no_ball" | "bye" | "leg_bye" | "penalty"
       match_status: "scheduled" | "live" | "completed"
       player_role: "batsman" | "bowler" | "all_rounder" | "wicket_keeper"
+      tournament_format:
+        | "round_robin"
+        | "knockout"
+        | "group_knockout"
+        | "league"
+      tournament_status: "draft" | "active" | "completed"
       wicket_type:
         | "none"
         | "bowled"
@@ -443,6 +552,13 @@ export const Constants = {
       extras_type: ["none", "wide", "no_ball", "bye", "leg_bye", "penalty"],
       match_status: ["scheduled", "live", "completed"],
       player_role: ["batsman", "bowler", "all_rounder", "wicket_keeper"],
+      tournament_format: [
+        "round_robin",
+        "knockout",
+        "group_knockout",
+        "league",
+      ],
+      tournament_status: ["draft", "active", "completed"],
       wicket_type: [
         "none",
         "bowled",

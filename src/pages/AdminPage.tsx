@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useMatch } from '@/hooks/useMatch';
+import { useTournament } from '@/hooks/useTournament';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   AlertDialog,
@@ -19,13 +21,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ScoringPanel } from '@/components/ScoringPanel';
 import { LiveScoreCard } from '@/components/LiveScoreCard';
 import { BallByBall } from '@/components/BallByBall';
 import { MatchSummaryModal } from '@/components/MatchSummaryModal';
+import { TournamentCard } from '@/components/TournamentCard';
+import { PointsTable } from '@/components/PointsTable';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal, Eye } from 'lucide-react';
+import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal, Eye, Award, Calendar } from 'lucide-react';
 import type { Team, Player, Match, PlayerRole } from '@/types/cricket';
+import type { Tournament, TournamentFormat, TeamStanding } from '@/types/tournament';
 
 export default function AdminPage() {
   const navigate = useNavigate();
@@ -34,8 +40,19 @@ export default function AdminPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeMatch, setActiveMatch] = useState<string | null>(null);
+  const [activeTournament, setActiveTournament] = useState<string | null>(null);
+  const [tournamentStandings, setTournamentStandings] = useState<TeamStanding[]>([]);
+
+  // Tournament form state
+  const [tournamentName, setTournamentName] = useState('');
+  const [tournamentFormat, setTournamentFormat] = useState<TournamentFormat>('league');
+  const [tournamentOvers, setTournamentOvers] = useState('20');
+  const [tournamentVenue, setTournamentVenue] = useState('');
+  const [tournamentDescription, setTournamentDescription] = useState('');
+  const [selectedTournamentTeams, setSelectedTournamentTeams] = useState<string[]>([]);
   const [selectedHistoryMatch, setSelectedHistoryMatch] = useState<Match | null>(null);
 
   // Form states
@@ -66,16 +83,240 @@ export default function AdminPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    const [teamsRes, playersRes, matchesRes] = await Promise.all([
+    const [teamsRes, playersRes, matchesRes, tournamentsRes] = await Promise.all([
       supabase.from('teams').select('*').order('name'),
       supabase.from('players').select('*').order('name'),
       supabase.from('matches').select('*').order('created_at', { ascending: false }),
+      supabase.from('tournaments').select('*').order('created_at', { ascending: false }),
     ]);
     
     setTeams((teamsRes.data || []) as Team[]);
     setPlayers((playersRes.data || []) as Player[]);
     setMatches((matchesRes.data || []) as Match[]);
+    setTournaments((tournamentsRes.data || []) as Tournament[]);
     setLoading(false);
+  };
+
+  const handleCreateTournament = async () => {
+    if (!tournamentName.trim()) {
+      toast.error('Please enter tournament name');
+      return;
+    }
+
+    if (selectedTournamentTeams.length < 2) {
+      toast.error('Select at least 2 teams for the tournament');
+      return;
+    }
+
+    // Create tournament
+    const { data: tournamentData, error: tournamentError } = await supabase
+      .from('tournaments')
+      .insert({
+        name: tournamentName.trim(),
+        format: tournamentFormat,
+        overs_per_match: parseInt(tournamentOvers) || 20,
+        venue: tournamentVenue.trim() || null,
+        description: tournamentDescription.trim() || null,
+        status: 'draft',
+      })
+      .select()
+      .single();
+
+    if (tournamentError) {
+      toast.error(tournamentError.message);
+      return;
+    }
+
+    // Add teams to tournament
+    const teamInserts = selectedTournamentTeams.map(teamId => ({
+      tournament_id: tournamentData.id,
+      team_id: teamId,
+    }));
+
+    const { error: teamsError } = await supabase
+      .from('tournament_teams')
+      .insert(teamInserts);
+
+    if (teamsError) {
+      toast.error(teamsError.message);
+      return;
+    }
+
+    toast.success('Tournament created!');
+    setTournamentName('');
+    setTournamentVenue('');
+    setTournamentDescription('');
+    setSelectedTournamentTeams([]);
+    fetchData();
+  };
+
+  const handleDeleteTournament = async (tournamentId: string) => {
+    // Delete tournament teams first
+    await supabase.from('tournament_teams').delete().eq('tournament_id', tournamentId);
+    
+    const { error } = await supabase.from('tournaments').delete().eq('id', tournamentId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Tournament deleted');
+    setActiveTournament(null);
+    fetchData();
+  };
+
+  const handleStartTournament = async (tournamentId: string) => {
+    const { error } = await supabase
+      .from('tournaments')
+      .update({ status: 'active' })
+      .eq('id', tournamentId);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Tournament started!');
+    fetchData();
+  };
+
+  const loadTournamentStandings = async (tournamentId: string) => {
+    // Fetch tournament teams
+    const { data: ttData } = await supabase
+      .from('tournament_teams')
+      .select('*')
+      .eq('tournament_id', tournamentId);
+
+    if (!ttData || ttData.length === 0) {
+      setTournamentStandings([]);
+      return;
+    }
+
+    const teamIds = ttData.map(t => t.team_id);
+    
+    // Fetch teams and matches
+    const [teamsRes, matchesRes, tournamentRes] = await Promise.all([
+      supabase.from('teams').select('*').in('id', teamIds),
+      supabase.from('matches').select('*').eq('tournament_id', tournamentId).eq('status', 'completed'),
+      supabase.from('tournaments').select('*').eq('id', tournamentId).single(),
+    ]);
+
+    const tournamentTeams = (teamsRes.data || []) as Team[];
+    const tournamentMatches = (matchesRes.data || []) as Match[];
+    const tournament = tournamentRes.data as Tournament;
+
+    if (!tournament) return;
+
+    // Calculate standings
+    const standingsMap = new Map<string, TeamStanding>();
+    
+    tournamentTeams.forEach(team => {
+      const tt = ttData.find(t => t.team_id === team.id);
+      standingsMap.set(team.id, {
+        team_id: team.id,
+        team_name: team.name,
+        team_short_name: team.short_name,
+        played: 0,
+        won: 0,
+        lost: 0,
+        tied: 0,
+        no_result: 0,
+        points: 0,
+        runs_scored: 0,
+        overs_faced: 0,
+        runs_conceded: 0,
+        overs_bowled: 0,
+        nrr: 0,
+        group_name: tt?.group_name,
+      });
+    });
+
+    // Process each match
+    for (const match of tournamentMatches.filter(m => !m.is_super_over)) {
+      const { data: ballEvents } = await supabase
+        .from('ball_events')
+        .select('*')
+        .eq('match_id', match.id)
+        .eq('is_deleted', false);
+
+      if (!ballEvents) continue;
+
+      const battingFirstId = match.toss_decision === 'bat' 
+        ? match.toss_winner_id 
+        : (match.toss_winner_id === match.team_a_id ? match.team_b_id : match.team_a_id);
+      
+      const battingSecondId = battingFirstId === match.team_a_id ? match.team_b_id : match.team_a_id;
+
+      const innings1Balls = ballEvents.filter(b => b.innings === 1);
+      const innings2Balls = ballEvents.filter(b => b.innings === 2);
+
+      const innings1Runs = innings1Balls.reduce((sum, b) => sum + b.runs + b.extras_runs, 0);
+      const innings1LegalBalls = innings1Balls.filter(b => b.is_legal_delivery).length;
+      const innings1Wickets = innings1Balls.filter(b => b.is_wicket).length;
+
+      const innings2Runs = innings2Balls.reduce((sum, b) => sum + b.runs + b.extras_runs, 0);
+      const innings2LegalBalls = innings2Balls.filter(b => b.is_legal_delivery).length;
+      const innings2Wickets = innings2Balls.filter(b => b.is_wicket).length;
+
+      const maxBalls = match.total_overs * 6;
+      const team1OversFaced = innings1Wickets >= 10 ? maxBalls : innings1LegalBalls;
+      const team2OversFaced = innings2Wickets >= 10 ? maxBalls : innings2LegalBalls;
+
+      const battingFirstStanding = standingsMap.get(battingFirstId!);
+      const battingSecondStanding = standingsMap.get(battingSecondId!);
+
+      if (battingFirstStanding && battingSecondStanding) {
+        battingFirstStanding.played++;
+        battingFirstStanding.runs_scored += innings1Runs;
+        battingFirstStanding.overs_faced += team1OversFaced;
+        battingFirstStanding.runs_conceded += innings2Runs;
+        battingFirstStanding.overs_bowled += team2OversFaced;
+
+        battingSecondStanding.played++;
+        battingSecondStanding.runs_scored += innings2Runs;
+        battingSecondStanding.overs_faced += team2OversFaced;
+        battingSecondStanding.runs_conceded += innings1Runs;
+        battingSecondStanding.overs_bowled += team1OversFaced;
+
+        if (match.result === 'won' && match.winner_team_id) {
+          if (match.winner_team_id === battingFirstId) {
+            battingFirstStanding.won++;
+            battingFirstStanding.points += tournament.win_points;
+            battingSecondStanding.lost++;
+            battingSecondStanding.points += tournament.loss_points;
+          } else {
+            battingSecondStanding.won++;
+            battingSecondStanding.points += tournament.win_points;
+            battingFirstStanding.lost++;
+            battingFirstStanding.points += tournament.loss_points;
+          }
+        } else if (match.result === 'tied' || match.result === 'super_over') {
+          battingFirstStanding.tied++;
+          battingFirstStanding.points += tournament.tie_points;
+          battingSecondStanding.tied++;
+          battingSecondStanding.points += tournament.tie_points;
+        } else if (match.result === 'no_result') {
+          battingFirstStanding.no_result++;
+          battingFirstStanding.points += tournament.no_result_points;
+          battingSecondStanding.no_result++;
+          battingSecondStanding.points += tournament.no_result_points;
+        }
+      }
+    }
+
+    // Calculate NRR
+    standingsMap.forEach(standing => {
+      const oversFaced = standing.overs_faced / 6;
+      const oversBowled = standing.overs_bowled / 6;
+      const scoringRate = oversFaced > 0 ? standing.runs_scored / oversFaced : 0;
+      const concedingRate = oversBowled > 0 ? standing.runs_conceded / oversBowled : 0;
+      standing.nrr = scoringRate - concedingRate;
+    });
+
+    const sortedStandings = Array.from(standingsMap.values()).sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      return b.nrr - a.nrr;
+    });
+
+    setTournamentStandings(sortedStandings);
   };
 
   const handleCreateTeam = async () => {
@@ -252,10 +493,32 @@ export default function AdminPage() {
           />
         )}
 
-        {!activeMatch && (
+        {/* Active Tournament View */}
+        {activeTournament && !activeMatch && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" onClick={() => setActiveTournament(null)}>
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <h2 className="font-display text-2xl font-bold">
+                {tournaments.find(t => t.id === activeTournament)?.name}
+              </h2>
+              {tournaments.find(t => t.id === activeTournament)?.status === 'draft' && (
+                <Button onClick={() => handleStartTournament(activeTournament)}>
+                  <Play className="w-4 h-4 mr-2" /> Start Tournament
+                </Button>
+              )}
+            </div>
+            
+            <PointsTable standings={tournamentStandings} />
+          </div>
+        )}
+
+        {!activeMatch && !activeTournament && (
           <Tabs defaultValue="matches" className="space-y-6">
-            <TabsList className="grid w-full max-w-md grid-cols-3">
+            <TabsList className="grid w-full max-w-lg grid-cols-4">
               <TabsTrigger value="matches">Matches</TabsTrigger>
+              <TabsTrigger value="tournaments">Tournaments</TabsTrigger>
               <TabsTrigger value="teams">Teams</TabsTrigger>
               <TabsTrigger value="players">Players</TabsTrigger>
             </TabsList>
@@ -571,6 +834,209 @@ export default function AdminPage() {
                 open={!!selectedHistoryMatch}
                 onClose={() => setSelectedHistoryMatch(null)}
               />
+            </TabsContent>
+
+            {/* Tournaments Tab */}
+            <TabsContent value="tournaments" className="space-y-6">
+              {/* Create Tournament */}
+              <Card className="admin-panel">
+                <CardHeader>
+                  <CardTitle className="font-display text-xl flex items-center gap-2">
+                    <Award className="w-5 h-5 text-primary" />
+                    Create New Tournament
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Tournament Name</label>
+                      <Input
+                        placeholder="e.g., Summer League 2025"
+                        value={tournamentName}
+                        onChange={(e) => setTournamentName(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Format</label>
+                      <Select value={tournamentFormat} onValueChange={(val) => setTournamentFormat(val as TournamentFormat)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select format" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="league">League</SelectItem>
+                          <SelectItem value="round_robin">Round Robin</SelectItem>
+                          <SelectItem value="knockout">Knockout</SelectItem>
+                          <SelectItem value="group_knockout">Group + Knockout</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Overs Per Match</label>
+                      <Select value={tournamentOvers} onValueChange={setTournamentOvers}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select overs" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="5">5 Overs</SelectItem>
+                          <SelectItem value="10">10 Overs</SelectItem>
+                          <SelectItem value="20">20 Overs (T20)</SelectItem>
+                          <SelectItem value="50">50 Overs (ODI)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Venue (Optional)</label>
+                      <Input
+                        placeholder="Stadium name"
+                        value={tournamentVenue}
+                        onChange={(e) => setTournamentVenue(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="text-sm font-medium">Description (Optional)</label>
+                      <Textarea
+                        placeholder="Tournament description..."
+                        value={tournamentDescription}
+                        onChange={(e) => setTournamentDescription(e.target.value)}
+                        rows={2}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Team Selection */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Select Teams</label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      {teams.map(team => (
+                        <div
+                          key={team.id}
+                          className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
+                            selectedTournamentTeams.includes(team.id)
+                              ? 'border-primary bg-primary/10'
+                              : 'border-border hover:bg-muted/50'
+                          }`}
+                          onClick={() => {
+                            setSelectedTournamentTeams(prev =>
+                              prev.includes(team.id)
+                                ? prev.filter(id => id !== team.id)
+                                : [...prev, team.id]
+                            );
+                          }}
+                        >
+                          <Checkbox
+                            checked={selectedTournamentTeams.includes(team.id)}
+                            onCheckedChange={() => {}}
+                          />
+                          <span className="text-sm font-medium">{team.short_name}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {selectedTournamentTeams.length} teams selected
+                    </p>
+                  </div>
+
+                  <Button onClick={handleCreateTournament} disabled={teams.length < 2}>
+                    <Plus className="w-4 h-4 mr-2" /> Create Tournament
+                  </Button>
+                  {teams.length < 2 && (
+                    <p className="text-sm text-muted-foreground">Create at least 2 teams first</p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Active Tournaments */}
+              {tournaments.filter(t => t.status === 'active').length > 0 && (
+                <div className="space-y-4">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
+                    Active Tournaments
+                  </h2>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {tournaments.filter(t => t.status === 'active').map(tournament => {
+                      const tournamentMatchCount = matches.filter(m => m.tournament_id === tournament.id).length;
+                      return (
+                        <TournamentCard
+                          key={tournament.id}
+                          tournament={tournament}
+                          teamCount={0}
+                          matchCount={tournamentMatchCount}
+                          onView={(id) => {
+                            setActiveTournament(id);
+                            loadTournamentStandings(id);
+                          }}
+                          onManage={(id) => {
+                            setActiveTournament(id);
+                            loadTournamentStandings(id);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Draft Tournaments */}
+              {tournaments.filter(t => t.status === 'draft').length > 0 && (
+                <div className="space-y-4">
+                  <h2 className="font-display text-xl font-bold">Draft Tournaments</h2>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {tournaments.filter(t => t.status === 'draft').map(tournament => {
+                      const tournamentMatchCount = matches.filter(m => m.tournament_id === tournament.id).length;
+                      return (
+                        <TournamentCard
+                          key={tournament.id}
+                          tournament={tournament}
+                          teamCount={0}
+                          matchCount={tournamentMatchCount}
+                          onView={(id) => {
+                            setActiveTournament(id);
+                            loadTournamentStandings(id);
+                          }}
+                          onManage={(id) => {
+                            setActiveTournament(id);
+                            loadTournamentStandings(id);
+                          }}
+                          onDelete={handleDeleteTournament}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Completed Tournaments */}
+              {tournaments.filter(t => t.status === 'completed').length > 0 && (
+                <div className="space-y-4">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-amber-500" />
+                    Completed Tournaments
+                  </h2>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {tournaments.filter(t => t.status === 'completed').map(tournament => {
+                      const tournamentMatchCount = matches.filter(m => m.tournament_id === tournament.id).length;
+                      return (
+                        <TournamentCard
+                          key={tournament.id}
+                          tournament={tournament}
+                          teamCount={0}
+                          matchCount={tournamentMatchCount}
+                          onView={(id) => {
+                            setActiveTournament(id);
+                            loadTournamentStandings(id);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {tournaments.length === 0 && (
+                <p className="text-center text-muted-foreground py-8">
+                  No tournaments yet. Create your first tournament above!
+                </p>
+              )}
             </TabsContent>
 
             {/* Teams Tab */}
