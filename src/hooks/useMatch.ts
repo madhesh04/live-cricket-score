@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Match, Team, BallEvent, InningsSummary, BatsmanStats, BowlerStats, Player } from '@/types/cricket';
 
@@ -10,6 +10,9 @@ export function useMatch(matchId: string | null) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Use ref to track if initial load is done to avoid infinite loops
+  const hasLoadedRef = useRef(false);
 
   const fetchMatch = useCallback(async () => {
     if (!matchId) {
@@ -17,12 +20,12 @@ export function useMatch(matchId: string | null) {
       return;
     }
 
-    // IMPORTANT: keep UI mounted during refetches.
-    // Only show the blocking spinner on the very first load.
-    const isInitialLoad = match === null;
+    // Only show blocking spinner on the very first load
+    const isInitialLoad = !hasLoadedRef.current;
     if (isInitialLoad) setLoading(true);
 
     try {
+      // Fetch match first to get team IDs
       const { data: matchData, error: matchError } = await supabase
         .from('matches')
         .select('*')
@@ -32,15 +35,25 @@ export function useMatch(matchId: string | null) {
       if (matchError) throw matchError;
       setMatch(matchData as Match);
 
-      // Fetch teams
-      const { data: teamsData } = await supabase
-        .from('teams')
-        .select('*')
-        .in('id', [matchData.team_a_id, matchData.team_b_id]);
+      // Fetch teams, players, and ball events in parallel for better performance
+      const [teamsResult, ballResult] = await Promise.all([
+        supabase
+          .from('teams')
+          .select('*')
+          .in('id', [matchData.team_a_id, matchData.team_b_id]),
+        supabase
+          .from('ball_events')
+          .select('*')
+          .eq('match_id', matchId)
+          .eq('is_deleted', false)
+          .order('innings', { ascending: true })
+          .order('over_number', { ascending: true })
+          .order('ball_number', { ascending: true }),
+      ]);
 
-      if (teamsData) {
-        const teamAData = teamsData.find(t => t.id === matchData.team_a_id);
-        const teamBData = teamsData.find(t => t.id === matchData.team_b_id);
+      if (teamsResult.data) {
+        const teamAData = teamsResult.data.find(t => t.id === matchData.team_a_id);
+        const teamBData = teamsResult.data.find(t => t.id === matchData.team_b_id);
         setTeamA(teamAData as Team);
         setTeamB(teamBData as Team);
 
@@ -55,23 +68,14 @@ export function useMatch(matchId: string | null) {
         }
       }
 
-      // Fetch ball events
-      const { data: ballData } = await supabase
-        .from('ball_events')
-        .select('*')
-        .eq('match_id', matchId)
-        .eq('is_deleted', false)
-        .order('innings', { ascending: true })
-        .order('over_number', { ascending: true })
-        .order('ball_number', { ascending: true });
-
-      setBallEvents((ballData || []) as BallEvent[]);
+      setBallEvents((ballResult.data || []) as BallEvent[]);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
     } finally {
       if (isInitialLoad) setLoading(false);
     }
-  }, [matchId, match]);
+  }, [matchId]); // Removed 'match' from dependencies to prevent infinite loop
 
   useEffect(() => {
     fetchMatch();
@@ -248,11 +252,6 @@ export function useMatch(matchId: string | null) {
 
     const lastBall = inningsBalls[inningsBalls.length - 1];
 
-    // Dismissed batsmen in this innings
-    const outBatsmen = new Set(
-      inningsBalls.filter(b => b.is_wicket && b.wicket_player_id).map(b => b.wicket_player_id)
-    );
-
     // Start with positions recorded on the last ball
     let striker: string | null = lastBall.striker_id;
     let nonStriker: string | null = lastBall.non_striker_id;
@@ -270,11 +269,6 @@ export function useMatch(matchId: string | null) {
     if (swapForRuns !== wasEndOfOver) {
       [striker, nonStriker] = [nonStriker, striker];
     }
-
-    // If a batsman was dismissed on the last ball, we still show them until
-    // the next ball is recorded with the replacement. This ensures we always
-    // display two names (the viewer doesn't see an empty slot mid-over).
-    // The new batsman will appear as soon as the scorer submits the next delivery.
 
     return [striker, nonStriker];
   }, [ballEvents]);
