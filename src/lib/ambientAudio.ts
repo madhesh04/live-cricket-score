@@ -1,107 +1,169 @@
-// Ambient audio manager for break mode
-// Uses ElevenLabs Music API for high-quality background music
+// Procedural ambient audio generator using Web Audio API
+// Creates calming ambient soundscape for break mode
 
-let audioElement: HTMLAudioElement | null = null;
+let audioContext: AudioContext | null = null;
+let masterGain: GainNode | null = null;
+let oscillators: OscillatorNode[] = [];
 let isPlaying = false;
-let isMuted = false;
 
-const MUSIC_PROMPT = "Calm ambient relaxing cinematic background music, soft piano and gentle strings, peaceful and professional, perfect for a sports broadcast intermission break";
-
-export async function startAmbientAudio(): Promise<boolean> {
-  if (isPlaying && audioElement) {
-    return true;
+function getAudioContext(): AudioContext {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
   }
+  return audioContext;
+}
 
+// Create a soft pad oscillator with envelope
+function createPadOscillator(
+  ctx: AudioContext, 
+  frequency: number, 
+  type: OscillatorType = 'sine',
+  volume: number = 0.1
+): OscillatorNode {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  
+  osc.type = type;
+  osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+  
+  // Subtle vibrato for warmth
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  lfo.frequency.setValueAtTime(0.5, ctx.currentTime);
+  lfoGain.gain.setValueAtTime(2, ctx.currentTime);
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.frequency);
+  lfo.start();
+  
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 3);
+  
+  osc.connect(gain);
+  gain.connect(masterGain!);
+  
+  return osc;
+}
+
+// Create ambient drone with multiple harmonics
+function createAmbientDrone(ctx: AudioContext): OscillatorNode[] {
+  const baseFreq = 65.41; // C2 - deep bass
+  const frequencies = [
+    baseFreq,           // Root
+    baseFreq * 1.5,     // Perfect fifth
+    baseFreq * 2,       // Octave
+    baseFreq * 3,       // Octave + fifth
+    baseFreq * 4,       // Two octaves
+  ];
+  
+  const volumes = [0.08, 0.05, 0.04, 0.02, 0.01];
+  
+  return frequencies.map((freq, i) => 
+    createPadOscillator(ctx, freq, 'sine', volumes[i])
+  );
+}
+
+// Create high shimmer layer
+function createShimmerLayer(ctx: AudioContext): OscillatorNode[] {
+  const frequencies = [523.25, 659.25, 783.99]; // C5, E5, G5 - major chord
+  
+  return frequencies.map(freq => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2000, ctx.currentTime);
+    filter.Q.setValueAtTime(1, ctx.currentTime);
+    
+    // Slow amplitude modulation
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.setValueAtTime(0.1 + Math.random() * 0.1, ctx.currentTime);
+    lfoGain.gain.setValueAtTime(0.015, ctx.currentTime);
+    lfo.connect(lfoGain);
+    lfoGain.connect(gain.gain);
+    lfo.start();
+    
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.02, ctx.currentTime + 5);
+    
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain!);
+    
+    return osc;
+  });
+}
+
+export function startAmbientAudio(): boolean {
+  if (isPlaying) return true;
+  
   try {
-    console.log("Fetching ambient music from ElevenLabs...");
+    const ctx = getAudioContext();
     
-    const response = await fetch(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({ 
-          prompt: MUSIC_PROMPT,
-          duration: 60 // 60 seconds of music
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      console.error("Failed to fetch music:", response.status);
-      return false;
+    // Resume context if suspended (browser autoplay policy)
+    if (ctx.state === 'suspended') {
+      ctx.resume();
     }
-
-    const audioBlob = await response.blob();
-    const audioUrl = URL.createObjectURL(audioBlob);
     
-    // Create and configure audio element
-    audioElement = new Audio(audioUrl);
-    audioElement.loop = true;
-    audioElement.volume = isMuted ? 0 : 0.4;
+    // Create master gain
+    masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0, ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 2);
+    masterGain.connect(ctx.destination);
     
-    // Handle cleanup when audio ends
-    audioElement.onended = () => {
-      if (audioElement && isPlaying) {
-        audioElement.currentTime = 0;
-        audioElement.play().catch(console.warn);
-      }
-    };
-
-    await audioElement.play();
+    // Create layers
+    const droneOscs = createAmbientDrone(ctx);
+    const shimmerOscs = createShimmerLayer(ctx);
+    
+    oscillators = [...droneOscs, ...shimmerOscs];
+    
+    // Start all oscillators
+    oscillators.forEach(osc => osc.start());
+    
     isPlaying = true;
-    console.log("Ambient music started successfully");
     return true;
   } catch (error) {
-    console.warn("Failed to start ambient audio:", error);
+    console.warn('Failed to start ambient audio:', error);
     return false;
   }
 }
 
 export function stopAmbientAudio(): void {
-  if (!audioElement) return;
-
-  try {
-    // Fade out
-    const fadeInterval = setInterval(() => {
-      if (audioElement && audioElement.volume > 0.05) {
-        audioElement.volume = Math.max(0, audioElement.volume - 0.05);
-      } else {
-        clearInterval(fadeInterval);
-        if (audioElement) {
-          audioElement.pause();
-          audioElement.src = '';
-          audioElement = null;
-        }
-        isPlaying = false;
+  if (!isPlaying || !masterGain || !audioContext) return;
+  
+  // Fade out
+  masterGain.gain.linearRampToValueAtTime(0, audioContext.currentTime + 1);
+  
+  // Stop oscillators after fade
+  setTimeout(() => {
+    oscillators.forEach(osc => {
+      try {
+        osc.stop();
+      } catch (e) {
+        // Already stopped
       }
-    }, 50);
-  } catch (e) {
-    // Force stop
-    if (audioElement) {
-      audioElement.pause();
-      audioElement.src = '';
-      audioElement = null;
-    }
+    });
+    oscillators = [];
+    masterGain = null;
     isPlaying = false;
-  }
+  }, 1100);
 }
 
 export function setAmbientVolume(volume: number): void {
-  if (audioElement) {
-    audioElement.volume = Math.max(0, Math.min(1, volume));
+  if (masterGain && audioContext) {
+    masterGain.gain.linearRampToValueAtTime(
+      Math.max(0, Math.min(1, volume)), 
+      audioContext.currentTime + 0.1
+    );
   }
 }
 
 export function muteAmbientAudio(muted: boolean): void {
-  isMuted = muted;
-  if (audioElement) {
-    audioElement.volume = muted ? 0 : 0.4;
-  }
+  setAmbientVolume(muted ? 0 : 0.3);
 }
 
 export function isAmbientPlaying(): boolean {
