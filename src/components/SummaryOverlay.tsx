@@ -318,6 +318,7 @@ export function SummaryOverlay({
                             <XAxis dataKey="over" stroke="hsl(var(--muted-foreground))" />
                             <YAxis stroke="hsl(var(--muted-foreground))" />
                             <Tooltip
+                              cursor={false}
                               contentStyle={{
                                 backgroundColor: 'hsl(var(--card))',
                                 border: '1px solid hsl(var(--border))',
@@ -354,6 +355,7 @@ export function SummaryOverlay({
                             <XAxis dataKey="over" stroke="hsl(var(--muted-foreground))" />
                             <YAxis stroke="hsl(var(--muted-foreground))" />
                             <Tooltip
+                              cursor={false}
                               contentStyle={{
                                 backgroundColor: 'hsl(var(--card))',
                                 border: '1px solid hsl(var(--border))',
