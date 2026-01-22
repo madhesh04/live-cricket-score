@@ -141,10 +141,10 @@ export function AIInsightsCard({
                 </span>
                 <div className="flex items-center gap-4">
                   <span className={`font-bold text-primary ${isTv ? 'text-xl' : 'text-base'}`}>
-                    {insights.winProbability.teamA}%
+                    {insights.winProbability?.teamA ?? 0}%
                   </span>
                   <span className={`font-bold text-accent ${isTv ? 'text-xl' : 'text-base'}`}>
-                    {insights.winProbability.teamB}%
+                    {insights.winProbability?.teamB ?? 0}%
                   </span>
                 </div>
                 <span className={`font-medium ${isTv ? 'text-lg' : 'text-sm'}`}>
@@ -155,11 +155,11 @@ export function AIInsightsCard({
               <div className="h-4 bg-muted rounded-full overflow-hidden flex">
                 <div
                   className="h-full bg-primary transition-all duration-500"
-                  style={{ width: `${insights.winProbability.teamA}%` }}
+                  style={{ width: `${insights.winProbability?.teamA ?? 0}%` }}
                 />
                 <div
                   className="h-full bg-accent transition-all duration-500"
-                  style={{ width: `${insights.winProbability.teamB}%` }}
+                  style={{ width: `${insights.winProbability?.teamB ?? 0}%` }}
                 />
               </div>
             </div>

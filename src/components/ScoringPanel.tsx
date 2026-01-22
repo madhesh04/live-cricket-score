@@ -66,7 +66,7 @@ export function ScoringPanel({
   const [isWicket, setIsWicket] = useState(false);
   const [wicketType, setWicketType] = useState<WicketType>('none');
   const [wicketPlayerId, setWicketPlayerId] = useState<string>('');
-  const [submitting, setSubmitting] = useState(false);
+  // submitting state removed - using optimistic updates now
 
   const battingPlayers = players.filter(p => p.team_id === battingTeamId);
   const bowlingPlayers = players.filter(p => p.team_id === bowlingTeamId);
@@ -575,7 +575,7 @@ export function ScoringPanel({
           size="lg"
           className="flex-1 h-14 text-lg"
           onClick={handleSubmitBall}
-          disabled={submitting || !strikerId || !nonStrikerId || !bowlerId}
+          disabled={!strikerId || !nonStrikerId || !bowlerId}
         >
           <Check className="w-5 h-5 mr-2" />
           Submit Ball
