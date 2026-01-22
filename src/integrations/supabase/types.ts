@@ -131,6 +131,8 @@ export type Database = {
       }
       matches: {
         Row: {
+          break_duration_seconds: number | null
+          break_started_at: string | null
           created_at: string
           current_innings: number | null
           id: string
@@ -152,6 +154,8 @@ export type Database = {
           winner_team_id: string | null
         }
         Insert: {
+          break_duration_seconds?: number | null
+          break_started_at?: string | null
           created_at?: string
           current_innings?: number | null
           id?: string
@@ -173,6 +177,8 @@ export type Database = {
           winner_team_id?: string | null
         }
         Update: {
+          break_duration_seconds?: number | null
+          break_started_at?: string | null
           created_at?: string
           current_innings?: number | null
           id?: string

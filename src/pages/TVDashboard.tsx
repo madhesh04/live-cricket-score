@@ -107,7 +107,12 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
   return (
     <>
       {/* Break Overlay */}
-      <BreakOverlay isActive={match.is_break_active || false} variant="tv" />
+      <BreakOverlay 
+        isActive={match.is_break_active || false} 
+        durationSeconds={match.break_duration_seconds || 300}
+        startedAt={match.break_started_at}
+        variant="tv" 
+      />
 
       {/* Summary Overlay */}
       <SummaryOverlay

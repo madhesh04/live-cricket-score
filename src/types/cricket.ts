@@ -45,6 +45,8 @@ export interface Match {
   tournament_id?: string;
   show_summary_on_live?: boolean;
   is_break_active?: boolean;
+  break_duration_seconds?: number;
+  break_started_at?: string;
 }
 
 export interface BallEvent {
