@@ -5,6 +5,7 @@ import { BatsmenCard } from '@/components/BatsmenCard';
 import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
 import { Loader2 } from 'lucide-react';
+import type { BatsmanStats } from '@/types/cricket';
 
 interface LiveScorePageProps {
   matchId: string;
@@ -15,6 +16,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
     match,
     teamA,
     teamB,
+    players,
     loading,
     error,
     getInningsSummary,
@@ -55,8 +57,29 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
   const batsmen = getBatsmanStats(currentInnings);
   const bowlers = getBowlerStats(currentInnings);
   const recentBalls = getRecentBalls(currentInnings);
-  const [striker] = getCurrentBatsmen(currentInnings);
+  const [striker, nonStriker] = getCurrentBatsmen(currentInnings);
   const currentBowler = getCurrentBowler(currentInnings);
+
+  // Ensure BOTH batsmen at the crease render, even if one hasn't faced a ball yet
+  // (so they may be missing from getBatsmanStats(), which is striker-based).
+  const batsmenAtCrease: BatsmanStats[] = [striker, nonStriker]
+    .filter((id): id is string => Boolean(id))
+    .map((id) => {
+      const existing = batsmen.find((b) => b.player_id === id);
+      if (existing) return existing;
+
+      const playerName = players.find((p) => p.id === id)?.name || 'Unknown';
+      return {
+        player_id: id,
+        player_name: playerName,
+        runs: 0,
+        balls_faced: 0,
+        fours: 0,
+        sixes: 0,
+        strike_rate: 0,
+        is_out: false,
+      };
+    });
 
   return (
     <div className="min-h-screen bg-background">
@@ -97,7 +120,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <BatsmenCard
-                batsmen={batsmen}
+                batsmen={batsmenAtCrease.length ? batsmenAtCrease : batsmen}
                 currentStriker={striker}
               />
               <BowlerCard
