@@ -271,9 +271,10 @@ export function useMatch(matchId: string | null) {
       [striker, nonStriker] = [nonStriker, striker];
     }
 
-    // Mark dismissed batsman as null
-    if (outBatsmen.has(striker)) striker = null;
-    if (outBatsmen.has(nonStriker)) nonStriker = null;
+    // If a batsman was dismissed on the last ball, we still show them until
+    // the next ball is recorded with the replacement. This ensures we always
+    // display two names (the viewer doesn't see an empty slot mid-over).
+    // The new batsman will appear as soon as the scorer submits the next delivery.
 
     return [striker, nonStriker];
   }, [ballEvents]);
