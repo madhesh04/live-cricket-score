@@ -11,23 +11,21 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   const fetchUserRole = async (userId: string) => {
-    console.log('[useAuth] Fetching role for user:', userId);
-    
     const { data, error } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', userId)
       .maybeSingle();
-    
-    console.log('[useAuth] Role fetch result:', { data, error });
-    
-    if (!error && data) {
-      console.log('[useAuth] Setting role to:', data.role);
-      setRole(data.role as AppRole);
-    } else {
-      console.log('[useAuth] No role found or error, defaulting to user');
-      setRole('user'); // Default to user if no role found
+
+    if (!error && data?.role) {
+      const r = data.role as AppRole;
+      setRole(r);
+      return r;
     }
+
+    // If role isn't found (or any error), default to 'user'
+    setRole('user');
+    return 'user' as const;
   };
 
   useEffect(() => {
@@ -36,16 +34,18 @@ export function useAuth() {
       (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
-        
-        // Defer role fetching to avoid deadlock
+
+        // IMPORTANT: don't flip loading=false until role has been resolved,
+        // otherwise route guards may redirect while role is still null.
         if (session?.user) {
+          setLoading(true);
           setTimeout(() => {
-            fetchUserRole(session.user.id);
+            fetchUserRole(session.user.id).finally(() => setLoading(false));
           }, 0);
         } else {
           setRole(null);
+          setLoading(false);
         }
-        setLoading(false);
       }
     );
 
@@ -53,11 +53,13 @@ export function useAuth() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
-      
+
       if (session?.user) {
-        fetchUserRole(session.user.id);
+        setLoading(true);
+        fetchUserRole(session.user.id).finally(() => setLoading(false));
+      } else {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
