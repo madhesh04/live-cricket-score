@@ -87,7 +87,8 @@ export function ScoringPanel({
   const [showTieDialog, setShowTieDialog] = useState(false);
 
   const battingPlayers = players.filter(p => p.team_id === battingTeamId);
-  const bowlingPlayers = players.filter(p => p.team_id === bowlingTeamId);
+  // Only show bowlers and all-rounders in the bowler selection dropdown
+  const bowlingPlayers = players.filter(p => p.team_id === bowlingTeamId && (p.role === 'bowler' || p.role === 'all_rounder'));
 
   const dismissedSet = new Set(dismissedBatsmanIds);
   const availableBattingPlayers = battingPlayers.filter(p => !dismissedSet.has(p.id));
