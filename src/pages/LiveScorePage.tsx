@@ -4,7 +4,8 @@ import { BallByBall } from '@/components/BallByBall';
 import { BatsmenCard } from '@/components/BatsmenCard';
 import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
-import { MatchSummaryPanel } from '@/components/MatchSummaryPanel';
+import { SummaryOverlay } from '@/components/SummaryOverlay';
+import { BreakOverlay } from '@/components/BreakOverlay';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -17,6 +18,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
     match,
     teamA,
     teamB,
+    ballEvents,
     players,
     loading,
     error,
@@ -84,7 +86,23 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
     });
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
+      {/* Break Overlay */}
+      <BreakOverlay isActive={match.is_break_active || false} />
+
+      {/* Summary Overlay */}
+      <SummaryOverlay
+        isOpen={showSummary || false}
+        match={match}
+        teamA={teamA}
+        teamB={teamB}
+        batsmen={batsmen}
+        bowlers={bowlers}
+        ballEvents={ballEvents}
+        currentInnings={currentInnings}
+      />
+
+      <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur sticky top-0 z-10">
         <div className="container py-4">
@@ -132,19 +150,6 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
             </div>
 
             <BallByBall balls={recentBalls} />
-
-            {/* Summary Panel - Only shown when admin enables it */}
-            {showSummary && (
-              <MatchSummaryPanel
-                match={match}
-                teamA={teamA}
-                teamB={teamB}
-                batsmen={batsmen}
-                bowlers={bowlers}
-                currentStriker={striker}
-                currentNonStriker={nonStriker}
-              />
-            )}
           </div>
 
           {/* Right Column - AI Insights */}
@@ -159,6 +164,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
           </div>
         </div>
       </main>
-    </div>
+      </div>
+    </>
   );
 }
