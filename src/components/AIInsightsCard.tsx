@@ -38,13 +38,17 @@ export function AIInsightsCard({
     let battingTeamInnings2: string;
     
     if (tossWinnerId && tossDecision) {
-      const tossWinner = tossWinnerId === teamA.id ? teamA : teamB;
-      const tossLoser = tossWinnerId === teamA.id ? teamB : teamA;
+      // Determine which team won the toss
+      const tossWinnerIsTeamA = tossWinnerId === teamA.id;
+      const tossWinner = tossWinnerIsTeamA ? teamA : teamB;
+      const tossLoser = tossWinnerIsTeamA ? teamB : teamA;
       
       if (tossDecision === 'bat') {
+        // Toss winner bats first
         battingTeamInnings1 = tossWinner.short_name;
         battingTeamInnings2 = tossLoser.short_name;
       } else {
+        // Toss winner bowls first, so opponent bats first
         battingTeamInnings1 = tossLoser.short_name;
         battingTeamInnings2 = tossWinner.short_name;
       }
@@ -54,6 +58,7 @@ export function AIInsightsCard({
       battingTeamInnings2 = teamB.short_name;
     }
     
+    console.log('Batting teams:', { battingTeamInnings1, battingTeamInnings2, tossWinnerId, tossDecision });
     return { battingTeamInnings1, battingTeamInnings2 };
   };
 

@@ -12,6 +12,15 @@ serve(async (req) => {
 
   try {
     const { match, teamA, teamB, innings1Summary, innings2Summary, battingTeamInnings1, battingTeamInnings2 } = await req.json();
+    
+    console.log("Received data:", JSON.stringify({
+      teamA: teamA?.short_name,
+      teamB: teamB?.short_name,
+      battingTeamInnings1,
+      battingTeamInnings2,
+      currentInnings: match?.current_innings
+    }));
+    
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
