@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { match, teamA, teamB, innings1Summary, innings2Summary } = await req.json();
+    const { match, teamA, teamB, innings1Summary, innings2Summary, battingTeamInnings1, battingTeamInnings2 } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -23,21 +23,33 @@ serve(async (req) => {
     const overs = currentSummary?.legal_balls ? currentSummary.legal_balls / 6 : 0;
     const runRate = overs > 0 ? currentSummary.total_runs / overs : 0;
 
+    // Determine batting and bowling teams for each innings
+    const firstInningsBattingTeam = battingTeamInnings1 || teamA.short_name;
+    const secondInningsBattingTeam = battingTeamInnings2 || teamB.short_name;
+    const currentBattingTeam = currentInnings === 1 ? firstInningsBattingTeam : secondInningsBattingTeam;
+    const currentBowlingTeam = currentInnings === 1 ? secondInningsBattingTeam : firstInningsBattingTeam;
+
     const prompt = `You are a cricket analytics expert. Analyze this match situation and provide insights.
 
-Match: ${teamA.name} vs ${teamB.name} (${match.total_overs} overs)
+Match: ${teamA.name} (${teamA.short_name}) vs ${teamB.name} (${teamB.short_name}) - ${match.total_overs} over match
 Current Innings: ${currentInnings}
 
-First Innings: ${innings1Summary?.total_runs || 0}/${innings1Summary?.wickets || 0} (${Math.floor((innings1Summary?.legal_balls || 0) / 6)}.${(innings1Summary?.legal_balls || 0) % 6} overs)
-${innings2Summary ? `Second Innings: ${innings2Summary.total_runs}/${innings2Summary.wickets} (${Math.floor(innings2Summary.legal_balls / 6)}.${innings2Summary.legal_balls % 6} overs)` : ''}
+IMPORTANT TEAM CONTEXT:
+- First Innings: ${firstInningsBattingTeam} batted and scored ${innings1Summary?.total_runs || 0}/${innings1Summary?.wickets || 0} (${Math.floor((innings1Summary?.legal_balls || 0) / 6)}.${(innings1Summary?.legal_balls || 0) % 6} overs)
+- Currently Batting: ${currentBattingTeam}
+- Currently Bowling: ${currentBowlingTeam}
+${innings2Summary ? `- Second Innings: ${secondInningsBattingTeam} is batting at ${innings2Summary.total_runs}/${innings2Summary.wickets} (${Math.floor(innings2Summary.legal_balls / 6)}.${innings2Summary.legal_balls % 6} overs)` : ''}
 
 Current Run Rate: ${runRate.toFixed(2)}
-${currentInnings === 2 && innings1Summary ? `Target: ${innings1Summary.total_runs + 1}, Required: ${innings1Summary.total_runs + 1 - (innings2Summary?.total_runs || 0)} runs` : ''}
+${currentInnings === 2 && innings1Summary ? `Target: ${innings1Summary.total_runs + 1} runs
+${secondInningsBattingTeam} needs ${innings1Summary.total_runs + 1 - (innings2Summary?.total_runs || 0)} more runs from ${(match.total_overs * 6) - (innings2Summary?.legal_balls || 0)} balls to win` : ''}
+
+CRITICAL: When referring to teams, use their correct names (${teamA.short_name} or ${teamB.short_name}). The team currently chasing is ${secondInningsBattingTeam}, NOT ${firstInningsBattingTeam}.
 
 Provide a JSON response with:
-1. summary: Brief match situation (1-2 sentences)
-2. prediction: Projected final score or result
-3. winProbability: { teamA: number, teamB: number } (must sum to 100)
+1. summary: Brief match situation (1-2 sentences) - be specific about which team needs runs
+2. prediction: Projected final score or result - use correct team names
+3. winProbability: { teamA: number, teamB: number } where teamA=${teamA.short_name} and teamB=${teamB.short_name} (must sum to 100)
 4. keyFactors: Array of 2-3 key factors affecting the match`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
