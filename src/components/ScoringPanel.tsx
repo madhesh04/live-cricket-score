@@ -193,78 +193,73 @@ export function ScoringPanel({
       return;
     }
 
-    setSubmitting(true);
+    // Calculate these BEFORE any state changes for optimistic update
+    const totalRuns = runs + (extrasType !== 'none' ? (extrasRuns || 1) : 0);
+    const isEndOfOver = isLegalDelivery && (ballsInOver % 6) + 1 === 6;
+    const shouldSwapForRuns = extrasType !== 'wide' && totalRuns % 2 === 1;
+    const currentWicketPlayerId = isWicket ? wicketPlayerId : null;
 
-    try {
-      const ballEvent = {
-        match_id: match.id,
-        innings: currentInnings,
-        over_number: currentOver,
-        ball_number: (ballsInOver % 6) + 1,
-        striker_id: strikerId,
-        non_striker_id: nonStrikerId,
-        bowler_id: bowlerId,
-        runs,
-        extras_type: extrasType,
-        extras_runs: extrasType !== 'none' ? (extrasRuns || 1) : 0,
-        is_wicket: isWicket,
-        wicket_type: isWicket ? wicketType : 'none',
-        wicket_player_id: isWicket ? wicketPlayerId : null,
-        is_legal_delivery: isLegalDelivery,
-        is_boundary_four: isBoundaryFour || (runs === 4 && extrasType === 'none'),
-        is_boundary_six: isBoundarySix || (runs === 6 && extrasType === 'none'),
-      };
+    // Show appropriate toast immediately (optimistic)
+    let message = '';
+    if (isDotBall) message = 'DOT BALL! 🔴';
+    else if (isBoundaryFour) message = 'FOUR! 🟢';
+    else if (isBoundarySix) message = 'SIX! 🟣';
+    else if (isWicket) message = 'WICKET! 🏏';
+    else message = `${runs} run(s) recorded`;
+    toast.success(message);
 
-      const { error } = await supabase.from('ball_events').insert(ballEvent);
+    // Optimistically update UI state immediately
+    let nextStriker = strikerId;
+    let nextNonStriker = nonStrikerId;
 
-      if (error) throw error;
-
-      // Show appropriate toast
-      let message = '';
-      if (isDotBall) message = 'DOT BALL! 🔴';
-      else if (isBoundaryFour) message = 'FOUR! 🟢';
-      else if (isBoundarySix) message = 'SIX! 🟣';
-      else if (isWicket) message = 'WICKET! 🏏';
-      else message = `${runs} run(s) recorded`;
-      
-      toast.success(message);
-
-      // Calculate total runs for rotation
-      const totalRuns = runs + (extrasType !== 'none' ? extrasRuns : 0);
-      const isEndOfOver = isLegalDelivery && (ballsInOver % 6) + 1 === 6;
-      
-      // Rotate strike on odd runs.
-      // User requirement: WIDE balls must NOT trigger any auto swapping.
-      const shouldSwapForRuns = extrasType !== 'wide' && totalRuns % 2 === 1;
-      
-      // Rotate at end of over (cancels out if already swapped for odd runs)
-      if (shouldSwapForRuns !== isEndOfOver) {
-        swapBatsmen();
-      } else if (shouldSwapForRuns && isEndOfOver) {
-        // Both conditions true - they cancel out, no swap needed
-      }
-
-      // If wicket, clear the dismissed batsman
-      if (isWicket) {
-        if (wicketPlayerId === strikerId) {
-          setStrikerId('');
-        } else if (wicketPlayerId === nonStrikerId) {
-          setNonStrikerId('');
-        }
-      }
-
-      // If over completed, force selection of a (potentially new) bowler.
-      if (isEndOfOver) {
-        setBowlerId('');
-      }
-
-      resetBallState();
-      onBallRecorded();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to record ball');
-    } finally {
-      setSubmitting(false);
+    // Rotate strike on odd runs (XOR with end of over)
+    if (shouldSwapForRuns !== isEndOfOver) {
+      [nextStriker, nextNonStriker] = [nextNonStriker, nextStriker];
     }
+
+    // If wicket, clear the dismissed batsman
+    if (currentWicketPlayerId) {
+      if (currentWicketPlayerId === nextStriker) nextStriker = '';
+      if (currentWicketPlayerId === nextNonStriker) nextNonStriker = '';
+    }
+
+    setStrikerId(nextStriker);
+    setNonStrikerId(nextNonStriker);
+    
+    // If over completed, force selection of a new bowler
+    if (isEndOfOver) {
+      setBowlerId('');
+    }
+
+    resetBallState();
+
+    // Fire-and-forget database insert (no await blocking UI)
+    const ballEvent = {
+      match_id: match.id,
+      innings: currentInnings,
+      over_number: currentOver,
+      ball_number: (ballsInOver % 6) + 1,
+      striker_id: strikerId,
+      non_striker_id: nonStrikerId,
+      bowler_id: bowlerId,
+      runs,
+      extras_type: extrasType,
+      extras_runs: extrasType !== 'none' ? (extrasRuns || 1) : 0,
+      is_wicket: isWicket,
+      wicket_type: isWicket ? wicketType : 'none',
+      wicket_player_id: currentWicketPlayerId,
+      is_legal_delivery: isLegalDelivery,
+      is_boundary_four: isBoundaryFour || (runs === 4 && extrasType === 'none'),
+      is_boundary_six: isBoundarySix || (runs === 6 && extrasType === 'none'),
+    };
+
+    supabase.from('ball_events').insert(ballEvent).then(({ error }) => {
+      if (error) {
+        toast.error('Failed to save ball - please check connection');
+        console.error('Ball insert error:', error);
+      }
+      onBallRecorded();
+    });
   };
 
   const handleUndoLastBall = async () => {

@@ -133,30 +133,34 @@ export function AIInsightsCard({
             <h4 className={`font-semibold text-primary mb-2 ${isTv ? 'text-lg' : 'text-sm'}`}>
               Win Probability
             </h4>
-            <div className="flex gap-2 items-center">
-              <div className="flex-1">
-                <div className="flex justify-between text-sm mb-1">
-                  <span>{teamA.short_name}</span>
-                  <span>{insights.winProbability.teamA}%</span>
+            <div className="space-y-2">
+              {/* Team labels with percentages */}
+              <div className="flex justify-between items-center">
+                <span className={`font-medium ${isTv ? 'text-lg' : 'text-sm'}`}>
+                  {teamA.short_name}
+                </span>
+                <div className="flex items-center gap-4">
+                  <span className={`font-bold text-primary ${isTv ? 'text-xl' : 'text-base'}`}>
+                    {insights.winProbability.teamA}%
+                  </span>
+                  <span className={`font-bold text-accent ${isTv ? 'text-xl' : 'text-base'}`}>
+                    {insights.winProbability.teamB}%
+                  </span>
                 </div>
-                <div className="h-3 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all duration-500"
-                    style={{ width: `${insights.winProbability.teamA}%` }}
-                  />
-                </div>
+                <span className={`font-medium ${isTv ? 'text-lg' : 'text-sm'}`}>
+                  {teamB.short_name}
+                </span>
               </div>
-              <div className="flex-1">
-                <div className="flex justify-between text-sm mb-1">
-                  <span>{teamB.short_name}</span>
-                  <span>{insights.winProbability.teamB}%</span>
-                </div>
-                <div className="h-3 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-accent transition-all duration-500"
-                    style={{ width: `${insights.winProbability.teamB}%` }}
-                  />
-                </div>
+              {/* Combined progress bar */}
+              <div className="h-4 bg-muted rounded-full overflow-hidden flex">
+                <div
+                  className="h-full bg-primary transition-all duration-500"
+                  style={{ width: `${insights.winProbability.teamA}%` }}
+                />
+                <div
+                  className="h-full bg-accent transition-all duration-500"
+                  style={{ width: `${insights.winProbability.teamB}%` }}
+                />
               </div>
             </div>
           </div>
