@@ -114,6 +114,18 @@ export function useMatch(matchId: string | null) {
     };
   }, [matchId, fetchMatch]);
 
+  // Fallback polling: ensures UI updates even if realtime is unavailable or delayed.
+  // Kept lightweight to avoid excess load.
+  useEffect(() => {
+    if (!matchId) return;
+
+    const interval = setInterval(() => {
+      fetchMatch();
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [matchId, fetchMatch]);
+
   const getInningsSummary = useCallback((innings: number): InningsSummary => {
     const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
     const totalRuns = inningsBalls.reduce((sum, b) => sum + b.runs + b.extras_runs, 0);
