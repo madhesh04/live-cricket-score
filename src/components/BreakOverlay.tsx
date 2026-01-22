@@ -1,6 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Coffee, Clock, Timer } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
+import sponsorLogo from '@/assets/sponsor-logo.png';
+import adBanner from '@/assets/ad-banner.png';
 
 interface BreakOverlayProps {
   isActive: boolean;
@@ -155,21 +157,20 @@ export function BreakOverlay({
                   }} />
                 </div>
 
-                <div className="relative z-10 flex flex-col items-center justify-center space-y-4">
-                  {/* Placeholder Logo */}
-                  <div className={`
-                    ${isTv ? 'w-48 h-24' : 'w-32 h-16'} 
-                    rounded-xl bg-muted/50 border-2 border-dashed border-muted-foreground/30
-                    flex items-center justify-center
-                  `}>
-                    <span className={`font-display font-bold text-muted-foreground ${isTv ? 'text-3xl' : 'text-xl'}`}>
-                      SPONSOR LOGO
-                    </span>
-                  </div>
+                <div className="relative z-10 flex flex-col items-center justify-center space-y-6">
+                  {/* Sponsor Logo */}
+                  <motion.img
+                    src={sponsorLogo}
+                    alt="Sponsor Logo"
+                    className={`${isTv ? 'h-32' : 'h-20'} w-auto object-contain rounded-lg`}
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.6 }}
+                  />
 
-                  {/* Placeholder Tagline */}
+                  {/* Tagline */}
                   <p className={`text-muted-foreground ${isTv ? 'text-2xl' : 'text-base'}`}>
-                    Your Brand Tagline Here
+                    Your Trusted Cricket Partner
                   </p>
 
                   {/* Animated Border Effect */}
@@ -191,23 +192,19 @@ export function BreakOverlay({
                   </div>
                 </div>
 
-                {/* Ad Banner Placeholder */}
-                <div className={`
-                  mt-6 mx-auto
-                  ${isTv ? 'max-w-3xl h-32' : 'max-w-xl h-20'}
-                  rounded-lg bg-gradient-to-r from-muted via-muted/80 to-muted
-                  border border-dashed border-muted-foreground/20
-                  flex items-center justify-center
-                `}>
-                  <div className="text-center">
-                    <p className={`text-muted-foreground/60 ${isTv ? 'text-xl' : 'text-sm'}`}>
-                      Advertisement Space
-                    </p>
-                    <p className={`text-muted-foreground/40 ${isTv ? 'text-lg' : 'text-xs'}`}>
-                      728 × 90 Banner
-                    </p>
-                  </div>
-                </div>
+                {/* Ad Banner */}
+                <motion.div 
+                  className={`mt-6 mx-auto ${isTv ? 'max-w-3xl' : 'max-w-xl'} rounded-lg overflow-hidden`}
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.7 }}
+                >
+                  <img
+                    src={adBanner}
+                    alt="Advertisement"
+                    className="w-full h-auto object-cover rounded-lg"
+                  />
+                </motion.div>
               </div>
             </div>
           </motion.div>
