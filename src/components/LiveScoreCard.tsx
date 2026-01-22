@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { formatNRR, getNRRColorClass, calculateNRR } from '@/lib/nrr';
+import { Calendar, MapPin, Trophy, Coins } from 'lucide-react';
+import { format } from 'date-fns';
 import type { Match, Team, InningsSummary } from '@/types/cricket';
 
 interface LiveScoreCardProps {
@@ -35,6 +37,10 @@ export function LiveScoreCard({
   const bowlingTeam = useMemo(() => {
     return battingTeam.id === teamA.id ? teamB : teamA;
   }, [battingTeam, teamA, teamB]);
+
+  const tossWinner = useMemo(() => {
+    return match.toss_winner_id === teamA.id ? teamA : teamB;
+  }, [match.toss_winner_id, teamA, teamB]);
 
   const currentSummary = match.current_innings === 1 ? innings1Summary : innings2Summary;
   const previousSummary = match.current_innings === 2 ? innings1Summary : null;
@@ -80,21 +86,62 @@ export function LiveScoreCard({
 
   const isTv = variant === 'tv';
 
+  // Format match date
+  const matchDateDisplay = match.match_date 
+    ? format(new Date(match.match_date), 'dd MMM yyyy, h:mm a')
+    : null;
+
   return (
     <div className={isTv ? 'score-card-tv' : 'score-card'}>
-      {/* Live Badge */}
-      {match.status === 'live' && (
-        <div className="flex justify-between items-center mb-4">
+      {/* Match Info Banner */}
+      <div className={`flex flex-wrap gap-x-4 gap-y-2 pb-3 mb-3 border-b border-border ${isTv ? 'text-lg' : 'text-xs'}`}>
+        {/* Live Badge or Status */}
+        {match.status === 'live' && (
           <div className="live-indicator">
-            <span className={`font-display font-bold text-live ${isTv ? 'text-2xl' : 'text-sm'}`}>
+            <span className={`font-display font-bold text-live ${isTv ? 'text-xl' : 'text-xs'}`}>
               LIVE
             </span>
           </div>
-          <span className={`text-muted-foreground ${isTv ? 'text-xl' : 'text-sm'}`}>
-            {match.venue}
+        )}
+        {match.status === 'completed' && (
+          <span className={`font-display font-bold text-muted-foreground ${isTv ? 'text-xl' : 'text-xs'}`}>
+            COMPLETED
           </span>
+        )}
+
+        {/* Match Format */}
+        <div className="flex items-center gap-1 text-muted-foreground">
+          <Trophy className={isTv ? 'w-5 h-5' : 'w-3.5 h-3.5'} />
+          <span>T{match.total_overs}</span>
         </div>
-      )}
+
+        {/* Match Date */}
+        {matchDateDisplay && (
+          <div className="flex items-center gap-1 text-muted-foreground">
+            <Calendar className={isTv ? 'w-5 h-5' : 'w-3.5 h-3.5'} />
+            <span>{matchDateDisplay}</span>
+          </div>
+        )}
+
+        {/* Venue */}
+        {match.venue && (
+          <div className="flex items-center gap-1 text-muted-foreground">
+            <MapPin className={isTv ? 'w-5 h-5' : 'w-3.5 h-3.5'} />
+            <span>{match.venue}</span>
+          </div>
+        )}
+
+        {/* Toss Info */}
+        {match.toss_winner_id && match.toss_decision && (
+          <div className="flex items-center gap-1 text-muted-foreground">
+            <Coins className={isTv ? 'w-5 h-5' : 'w-3.5 h-3.5'} />
+            <span>
+              <span className="text-foreground font-medium">{tossWinner.short_name}</span>
+              {' '}won toss, elected to {match.toss_decision}
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Team & Score */}
       <div className="flex items-center justify-between mb-6">
