@@ -42,6 +42,7 @@ export interface Match {
   winner_team_id?: string;
   is_super_over?: boolean;
   parent_match_id?: string;
+  tournament_id?: string;
 }
 
 export interface BallEvent {
