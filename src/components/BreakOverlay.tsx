@@ -135,77 +135,43 @@ export function BreakOverlay({
             initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.5 }}
-            className={`${isTv ? 'p-8' : 'p-4'}`}
+            className={`${isTv ? 'pb-8 px-8' : 'pb-4 px-4'}`}
           >
-            <div className={`mx-auto ${isTv ? 'max-w-4xl' : 'max-w-2xl'}`}>
-              <p className={`text-center text-muted-foreground mb-4 ${isTv ? 'text-xl' : 'text-sm'}`}>
-                Sponsored By
-              </p>
-              
-              {/* Sponsor Placeholder Card */}
-              <div className={`
-                relative overflow-hidden rounded-2xl 
-                bg-gradient-to-br from-card via-card to-muted/50 
-                border border-border/50
-                ${isTv ? 'p-12' : 'p-8'}
-              `}>
-                {/* Decorative Background Pattern */}
-                <div className="absolute inset-0 opacity-5">
-                  <div className="absolute inset-0" style={{
-                    backgroundImage: `radial-gradient(circle at 20% 50%, hsl(var(--primary)) 0%, transparent 50%), 
-                                      radial-gradient(circle at 80% 50%, hsl(var(--primary)) 0%, transparent 50%)`
-                  }} />
-                </div>
+            <div className={`mx-auto ${isTv ? 'max-w-5xl' : 'max-w-3xl'} flex flex-col items-center gap-6`}>
+              {/* Sponsor Logo - Clean Display */}
+              <div className="flex flex-col items-center gap-3">
+                <p className={`text-muted-foreground/60 uppercase tracking-widest ${isTv ? 'text-lg' : 'text-xs'}`}>
+                  Sponsored By
+                </p>
+                <motion.img
+                  src={sponsorLogo}
+                  alt="Sponsor Logo"
+                  className={`${isTv ? 'h-24 w-48' : 'h-16 w-32'} object-contain`}
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.6 }}
+                />
+              </div>
 
-                <div className="relative z-10 flex flex-col items-center justify-center space-y-6">
-                  {/* Sponsor Logo */}
-                  <motion.img
-                    src={sponsorLogo}
-                    alt="Sponsor Logo"
-                    className={`${isTv ? 'h-32' : 'h-20'} w-auto object-contain rounded-lg`}
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: 0.6 }}
-                  />
-
-                  {/* Tagline */}
-                  <p className={`text-muted-foreground ${isTv ? 'text-2xl' : 'text-base'}`}>
-                    Your Trusted Cricket Partner
-                  </p>
-
-                  {/* Animated Border Effect */}
-                  <div className="absolute inset-0 rounded-2xl">
-                    <motion.div
-                      className="absolute inset-0 rounded-2xl border-2 border-primary/20"
-                      animate={{
-                        boxShadow: [
-                          '0 0 0 0 hsl(var(--primary) / 0)',
-                          '0 0 20px 2px hsl(var(--primary) / 0.3)',
-                          '0 0 0 0 hsl(var(--primary) / 0)',
-                        ],
-                      }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Ad Banner */}
-                <motion.div 
-                  className={`mt-6 mx-auto ${isTv ? 'max-w-3xl' : 'max-w-xl'} rounded-lg overflow-hidden`}
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.7 }}
-                >
+              {/* Ad Banner - Full Width */}
+              <motion.div 
+                className={`w-full ${isTv ? 'max-w-4xl' : 'max-w-2xl'} relative`}
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.7 }}
+              >
+                {/* Glow Effect Behind Banner */}
+                <div className="absolute inset-0 bg-primary/10 blur-xl rounded-2xl" />
+                
+                {/* Banner Container */}
+                <div className="relative rounded-xl overflow-hidden border border-primary/20 shadow-lg shadow-primary/10">
                   <img
                     src={adBanner}
                     alt="Advertisement"
-                    className="w-full h-auto object-cover rounded-lg"
+                    className={`w-full ${isTv ? 'h-40' : 'h-24'} object-cover`}
                   />
-                </motion.div>
-              </div>
+                </div>
+              </motion.div>
             </div>
           </motion.div>
 
