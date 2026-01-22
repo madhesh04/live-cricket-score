@@ -14,6 +14,7 @@ interface ScoringPanelProps {
   players: Player[];
   battingTeamId: string;
   bowlingTeamId: string;
+  dismissedBatsmanIds?: string[];
   currentInnings: number;
   currentOver: number;
   ballsInOver: number;
@@ -45,6 +46,7 @@ export function ScoringPanel({
   players,
   battingTeamId,
   bowlingTeamId,
+  dismissedBatsmanIds = [],
   currentInnings,
   currentOver,
   ballsInOver,
@@ -69,6 +71,9 @@ export function ScoringPanel({
   const battingPlayers = players.filter(p => p.team_id === battingTeamId);
   const bowlingPlayers = players.filter(p => p.team_id === bowlingTeamId);
 
+  const dismissedSet = new Set(dismissedBatsmanIds);
+  const availableBattingPlayers = battingPlayers.filter(p => !dismissedSet.has(p.id));
+
   const isLegalDelivery = extrasType !== 'wide' && extrasType !== 'no_ball';
 
   const lastAppliedBallIdRef = useRef<string | null>(null);
@@ -83,6 +88,8 @@ export function ScoringPanel({
     const wasLegalDelivery = lastBallEvent.is_legal_delivery;
     const wasWide = lastBallEvent.extras_type === 'wide';
 
+    const wasEndOfOver = wasLegalDelivery && lastBallEvent.ball_number === 6;
+
     // Start with the positions that were used *for* the last ball.
     let nextStriker = lastBallEvent.striker_id;
     let nextNonStriker = lastBallEvent.non_striker_id;
@@ -93,7 +100,7 @@ export function ScoringPanel({
 
     // Rotate at end of over (only if the last delivery was legal).
     // We use ball_number===6 because it's the 6th legal delivery of that over.
-    const swapForEndOfOver = wasLegalDelivery && lastBallEvent.ball_number === 6;
+    const swapForEndOfOver = wasEndOfOver;
 
     // XOR swap (swap if exactly one condition true)
     if (swapForRuns !== swapForEndOfOver) {
@@ -107,7 +114,8 @@ export function ScoringPanel({
 
     setStrikerId(nextStriker || '');
     setNonStrikerId(nextNonStriker || '');
-    setBowlerId(lastBallEvent.bowler_id || '');
+    // Force bowler re-selection at the start of a new over.
+    setBowlerId(wasEndOfOver ? '' : (lastBallEvent.bowler_id || ''));
 
     lastAppliedBallIdRef.current = lastBallEvent.id;
   }, [lastBallEvent?.id]);
@@ -245,6 +253,11 @@ export function ScoringPanel({
         }
       }
 
+      // If over completed, force selection of a (potentially new) bowler.
+      if (isEndOfOver) {
+        setBowlerId('');
+      }
+
       resetBallState();
       onBallRecorded();
     } catch (err) {
@@ -347,7 +360,7 @@ export function ScoringPanel({
                 <SelectValue placeholder="Select striker" />
               </SelectTrigger>
               <SelectContent className="bg-popover">
-                {battingPlayers.filter(p => p.id !== nonStrikerId).map(p => (
+                {availableBattingPlayers.filter(p => p.id !== nonStrikerId).map(p => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name} {p.jersey_number ? `#${p.jersey_number}` : ''}
                   </SelectItem>
@@ -367,7 +380,7 @@ export function ScoringPanel({
                 <SelectValue placeholder="Select non-striker" />
               </SelectTrigger>
               <SelectContent className="bg-popover">
-                {battingPlayers.filter(p => p.id !== strikerId).map(p => (
+                {availableBattingPlayers.filter(p => p.id !== strikerId).map(p => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name} {p.jersey_number ? `#${p.jersey_number}` : ''}
                   </SelectItem>

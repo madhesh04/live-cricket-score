@@ -709,6 +709,20 @@ function ActiveScoringSession({ matchId, teams, allPlayers, onClose, onRefresh }
   const recentBalls = getRecentBalls(match.current_innings);
   const lastBall = ballEvents.filter(b => b.innings === match.current_innings && !b.is_deleted).pop();
 
+  const dismissedBatsmanIds = Array.from(
+    new Set(
+      ballEvents
+        .filter(
+          b =>
+            b.innings === match.current_innings &&
+            !b.is_deleted &&
+            b.is_wicket &&
+            !!b.wicket_player_id
+        )
+        .map(b => b.wicket_player_id as string)
+    )
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -741,6 +755,7 @@ function ActiveScoringSession({ matchId, teams, allPlayers, onClose, onRefresh }
           players={allPlayers}
           battingTeamId={battingTeamId || ''}
           bowlingTeamId={bowlingTeamId || ''}
+          dismissedBatsmanIds={dismissedBatsmanIds}
           currentInnings={match.current_innings}
           currentOver={Math.floor(currentSummary.legal_balls / 6)}
           ballsInOver={currentSummary.legal_balls % 6}
