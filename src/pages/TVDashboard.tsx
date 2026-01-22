@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMatch } from '@/hooks/useMatch';
+import { useCelebrations } from '@/hooks/useCelebrations';
 import { LiveScoreCard } from '@/components/LiveScoreCard';
 import { BallByBall } from '@/components/BallByBall';
 import { BatsmenCard } from '@/components/BatsmenCard';
@@ -7,6 +8,7 @@ import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
 import { MatchSummaryPanel } from '@/components/MatchSummaryPanel';
 import { MatchChartsPanel } from '@/components/MatchChartsPanel';
+import { CelebrationOverlay } from '@/components/CelebrationOverlay';
 import { Loader2 } from 'lucide-react';
 import type { BatsmanStats } from '@/types/cricket';
 
@@ -73,6 +75,14 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
   const [striker, nonStriker] = getCurrentBatsmen(currentInnings);
   const currentBowler = getCurrentBowler(currentInnings);
 
+  // Celebrations hook for real-time animations
+  const { currentCelebration, dismissCelebration } = useCelebrations({
+    ballEvents,
+    batsmen,
+    currentInnings,
+    enabled: match.status === 'live',
+  });
+
   const batsmenAtCrease: BatsmanStats[] = [striker, nonStriker]
     .filter((id): id is string => Boolean(id))
     .map((id) => {
@@ -93,7 +103,17 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
     });
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 flex flex-col">
+    <>
+      {/* Celebration Overlay */}
+      {currentCelebration && (
+        <CelebrationOverlay
+          type={currentCelebration.type}
+          playerName={currentCelebration.playerName}
+          onDismiss={dismissCelebration}
+        />
+      )}
+
+      <div className="min-h-screen bg-background p-4 lg:p-8 flex flex-col">
       {/* Top Bar - Branding & Time */}
       <div className="flex items-center justify-between mb-4 lg:mb-8">
         <div className="flex items-center gap-2 lg:gap-4">
@@ -190,6 +210,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
           {teamA.name} vs {teamB.name} • {match.total_overs} Overs
         </span>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
