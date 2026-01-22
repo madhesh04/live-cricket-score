@@ -1,8 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Coffee, Clock, Timer } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { Coffee, Clock, Timer, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import sponsorLogo from '@/assets/sponsor-logo.png';
 import adBanner from '@/assets/ad-banner.png';
+import breakAmbientMusic from '@/assets/break-ambient.mp3';
 
 interface BreakOverlayProps {
   isActive: boolean;
@@ -18,7 +19,38 @@ export function BreakOverlay({
   variant = 'default' 
 }: BreakOverlayProps) {
   const [now, setNow] = useState(new Date());
+  const [isMuted, setIsMuted] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const isTv = variant === 'tv';
+
+  // Handle ambient music playback
+  useEffect(() => {
+    if (isActive) {
+      // Create and play audio
+      const audio = new Audio(breakAmbientMusic);
+      audio.loop = true;
+      audio.volume = 0.3;
+      audioRef.current = audio;
+      
+      // Attempt to play (may be blocked by browser autoplay policy)
+      audio.play().catch((err) => {
+        console.warn('Audio autoplay blocked:', err);
+      });
+      
+      return () => {
+        audio.pause();
+        audio.currentTime = 0;
+        audioRef.current = null;
+      };
+    }
+  }, [isActive]);
+
+  // Handle mute toggle
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.muted = isMuted;
+    }
+  }, [isMuted]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -120,12 +152,27 @@ export function BreakOverlay({
                 )}
               </motion.div>
 
-              {/* Current Time */}
-              <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                <Clock className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
-                <span className={`font-display ${isTv ? 'text-2xl' : 'text-lg'}`}>
-                  {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
+              {/* Current Time & Mute Toggle */}
+              <div className="flex items-center justify-center gap-4 text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <Clock className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
+                  <span className={`font-display ${isTv ? 'text-2xl' : 'text-lg'}`}>
+                    {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                
+                {/* Mute/Unmute Button */}
+                <button
+                  onClick={() => setIsMuted(!isMuted)}
+                  className={`${isTv ? 'p-3' : 'p-2'} rounded-full bg-muted/50 hover:bg-muted transition-colors`}
+                  aria-label={isMuted ? 'Unmute' : 'Mute'}
+                >
+                  {isMuted ? (
+                    <VolumeX className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
+                  ) : (
+                    <Volume2 className={`${isTv ? 'w-6 h-6' : 'w-4 h-4'}`} />
+                  )}
+                </button>
               </div>
             </div>
           </div>
