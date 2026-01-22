@@ -6,6 +6,7 @@ import { BatsmenCard } from '@/components/BatsmenCard';
 import { BowlerCard } from '@/components/BowlerCard';
 import { AIInsightsCard } from '@/components/AIInsightsCard';
 import { Loader2 } from 'lucide-react';
+import type { BatsmanStats } from '@/types/cricket';
 
 interface TVDashboardProps {
   matchId: string;
@@ -18,6 +19,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
     match,
     teamA,
     teamB,
+    players,
     loading,
     error,
     getInningsSummary,
@@ -65,8 +67,27 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
   const batsmen = getBatsmanStats(currentInnings);
   const bowlers = getBowlerStats(currentInnings);
   const recentBalls = getRecentBalls(currentInnings);
-  const [striker] = getCurrentBatsmen(currentInnings);
+  const [striker, nonStriker] = getCurrentBatsmen(currentInnings);
   const currentBowler = getCurrentBowler(currentInnings);
+
+  const batsmenAtCrease: BatsmanStats[] = [striker, nonStriker]
+    .filter((id): id is string => Boolean(id))
+    .map((id) => {
+      const existing = batsmen.find((b) => b.player_id === id);
+      if (existing) return existing;
+
+      const playerName = players.find((p) => p.id === id)?.name || 'Unknown';
+      return {
+        player_id: id,
+        player_name: playerName,
+        runs: 0,
+        balls_faced: 0,
+        fours: 0,
+        sixes: 0,
+        strike_rate: 0,
+        is_out: false,
+      };
+    });
 
   return (
     <div className="min-h-screen bg-background p-4 lg:p-8 flex flex-col">
@@ -106,7 +127,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
         {/* Right Panel - Stack on mobile */}
         <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:gap-6">
           <BatsmenCard
-            batsmen={batsmen}
+            batsmen={batsmenAtCrease.length ? batsmenAtCrease : batsmen}
             currentStriker={striker}
             variant="tv"
           />
