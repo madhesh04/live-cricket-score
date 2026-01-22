@@ -46,6 +46,18 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
     return () => clearInterval(interval);
   }, []);
 
+  // Compute values needed for hooks BEFORE any early returns
+  const currentInnings = match?.current_innings ?? 1;
+  const batsmen = match ? getBatsmanStats(currentInnings) : [];
+  
+  // Celebrations hook - must be called before any early returns
+  const { currentCelebration, dismissCelebration } = useCelebrations({
+    ballEvents,
+    batsmen,
+    currentInnings,
+    enabled: match?.status === 'live',
+  });
+
   if (loading) {
     return (
       <div className="tv-mode flex items-center justify-center">
@@ -67,23 +79,13 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
     );
   }
 
-  const currentInnings = match.current_innings;
   const innings1Summary = getInningsSummary(1);
   const innings2Summary = currentInnings === 2 ? getInningsSummary(2) : undefined;
   const runRate = getRunRate(currentInnings);
-  const batsmen = getBatsmanStats(currentInnings);
   const bowlers = getBowlerStats(currentInnings);
   const recentBalls = getRecentBalls(currentInnings);
   const [striker, nonStriker] = getCurrentBatsmen(currentInnings);
   const currentBowler = getCurrentBowler(currentInnings);
-
-  // Celebrations hook for real-time animations
-  const { currentCelebration, dismissCelebration } = useCelebrations({
-    ballEvents,
-    batsmen,
-    currentInnings,
-    enabled: match.status === 'live',
-  });
 
   const batsmenAtCrease: BatsmanStats[] = [striker, nonStriker]
     .filter((id): id is string => Boolean(id))
