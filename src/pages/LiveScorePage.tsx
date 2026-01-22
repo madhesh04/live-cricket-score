@@ -88,7 +88,11 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
   return (
     <>
       {/* Break Overlay */}
-      <BreakOverlay isActive={match.is_break_active || false} />
+      <BreakOverlay 
+        isActive={match.is_break_active || false} 
+        durationSeconds={match.break_duration_seconds || 300}
+        startedAt={match.break_started_at}
+      />
 
       {/* Summary Overlay */}
       <SummaryOverlay

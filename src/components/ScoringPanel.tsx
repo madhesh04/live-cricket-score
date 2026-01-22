@@ -16,9 +16,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import type { Match, Player, ExtrasType, WicketType, BallEvent, InningsSummary } from '@/types/cricket';
-import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play } from 'lucide-react';
+import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play, Timer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 
 interface ScoringPanelProps {
   match: Match;
@@ -421,14 +422,25 @@ export function ScoringPanel({
     onBallRecorded();
   };
 
+  // Break duration state (in minutes for UI)
+  const [breakDurationMinutes, setBreakDurationMinutes] = useState(
+    Math.floor((match.break_duration_seconds || 300) / 60)
+  );
+
   // Toggle break mode
   const handleToggleBreak = async () => {
     const newValue = !match.is_break_active;
+    const durationSeconds = breakDurationMinutes * 60;
+    
     await supabase
       .from('matches')
-      .update({ is_break_active: newValue })
+      .update({ 
+        is_break_active: newValue,
+        break_duration_seconds: durationSeconds,
+        break_started_at: newValue ? new Date().toISOString() : null
+      })
       .eq('id', match.id);
-    toast.success(newValue ? 'Break started' : 'Break ended');
+    toast.success(newValue ? `Break started (${breakDurationMinutes} min)` : 'Break ended');
     onBallRecorded();
   };
 
@@ -463,7 +475,7 @@ export function ScoringPanel({
               </label>
             </div>
             
-            {/* Break Toggle */}
+            {/* Break Toggle with Duration */}
             <div className="flex items-center gap-3">
               <Switch
                 checked={match.is_break_active || false}
@@ -474,6 +486,22 @@ export function ScoringPanel({
                 Break Mode
               </label>
             </div>
+            
+            {/* Break Duration Input */}
+            {!match.is_break_active && (
+              <div className="flex items-center gap-2">
+                <Timer className="w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={breakDurationMinutes}
+                  onChange={(e) => setBreakDurationMinutes(Math.max(1, Math.min(60, parseInt(e.target.value) || 5)))}
+                  className="w-16 h-8 text-center"
+                />
+                <span className="text-sm text-muted-foreground">min</span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
