@@ -1,14 +1,14 @@
-# CricketScore - Professional Cricket Scoring & Analytics Platform
+# NeoScorer - Modern Cricket Scoring Platform
 
 <div align="center">
 
-![CricketScore Logo](https://img.shields.io/badge/CricketScore-Live%20Scoring-blue?style=for-the-badge)
+![NeoScorer Logo](https://img.shields.io/badge/NeoScorer-Live%20Scoring-blue?style=for-the-badge)
 ![Version](https://img.shields.io/badge/version-1.0.0-green?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
 
-**A real-time cricket scoring application with AI-powered analytics, tournament management, and live broadcasting capabilities.**
+**A modern, real-time cricket scoring application with AI-powered analytics and live broadcasting capabilities.**
 
-[Live Demo](#) • [Features](#features) • [Architecture](#architecture) • [Database Schema](#database-schema) • [API Reference](#api-reference)
+[Features](#features) • [Tech Stack](#tech-stack) • [Setup](#setup--installation) • [Usage](#usage)
 
 </div>
 
@@ -36,44 +36,36 @@
 
 ## 🎯 Overview
 
-CricketScore is a comprehensive cricket match management platform designed for:
+NeoScorer is a comprehensive cricket match management platform designed for modern cricket scoring needs:
 
-- **Scorers/Admins**: Full match control, ball-by-ball scoring, team/player management
-- **Viewers**: Real-time score updates without page refreshes
-- **Broadcasters**: TV-optimized dashboard for large-screen displays
+- **Scorers/Admins**: Complete match control with intuitive ball-by-ball scoring interface
+- **Viewers**: Real-time score updates with live statistics and AI insights
+- **Broadcasters**: TV-optimized dashboard perfect for large-screen displays
 
-The platform supports complete tournament lifecycle management including round-robin leagues, knockout stages, and group-stage formats with automatic points table calculation.
+Built with modern web technologies, NeoScorer provides seamless real-time updates, comprehensive match statistics, and AI-powered match analysis to enhance the cricket viewing experience.
 
 ---
 
 ## ✨ Features
 
-### Core Scoring
-- ⚡ **Ball-by-ball scoring** with undo/redo functionality
-- 🏏 **All delivery types**: Runs, boundaries (4s/6s), extras (wides, no-balls, byes, leg-byes)
-- 🎯 **All dismissal modes**: Bowled, caught, LBW, run-out, stumped, hit-wicket, retired, timed-out
-- 📊 **Live statistics**: Batsman/bowler stats, run rates, projections
+### Core Features
+- ⚡ **Real-time scoring** with instant updates across all connected devices
+- 🏆 **Ball-by-ball tracking** with comprehensive delivery types and dismissal modes
+- 📊 **Live statistics** including run rates, strike rates, and bowling figures
+- 🤖 **AI-powered insights** with match predictions and win probability analysis
+- 📱 **Responsive design** optimized for desktop, tablet, and mobile devices
+- 📺 **TV dashboard** with large-screen optimized interface for broadcasting
 
 ### Match Management
-- 🏆 **Tournament support**: League, round-robin, knockout, group+knockout formats
-- 📋 **Points table**: Auto-calculated with Net Run Rate (NRR)
-- 🔄 **Super Over**: Seamless tie-breaker support
-- ⏸️ **Break management**: Innings break, drinks break with timer
+- 📋 **Team & player management** with detailed profiles and statistics
+- 🎯 **Multiple match formats** supporting various over limits
+- ⏸️ **Break management** with automated timers for innings and drinks breaks
+- 🔄 **Undo/redo functionality** for easy correction of scoring errors
 
-### Real-Time Features
-- 📡 **Live updates**: Supabase real-time subscriptions
-- 🔄 **Fallback polling**: 3-second backup for network stability
-- 🎉 **Celebration overlays**: Wickets, boundaries, milestones
-
-### AI Analytics
-- 🤖 **Match predictions**: AI-powered win probability
-- 📈 **Situation analysis**: Key factors affecting match outcome
-- 🎯 **Projected scores**: Run rate-based projections
-
-### Export & Reporting
-- 📄 **PDF scorecards**: Full match summary export
-- 📊 **Excel export**: Detailed statistics spreadsheet
-- 📋 **Match summary**: Comprehensive end-of-match reports
+### Real-Time Technology
+- 📡 **WebSocket connections** for instant live updates
+- 🔄 **Automatic fallback** to polling for network reliability
+- 🎉 **Celebration animations** for boundaries, wickets, and milestones
 
 ---
 
@@ -104,7 +96,7 @@ The platform supports complete tournament lifecycle management including round-r
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                       BACKEND LAYER (Lovable Cloud)                  │
+│                       BACKEND LAYER (Supabase)                   │
 ├───────────────────────────────────────────────────────────────────┬─┤
 │                    Supabase Services                               │ │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐                │ │
@@ -118,7 +110,7 @@ The platform supports complete tournament lifecycle management including round-r
 │                    Edge Functions                                  │ │
 │  ┌─────────────────────────────────────────────────────────────┐  │ │
 │  │  cricket-ai-insights                                         │  │ │
-│  │  • Match analysis via Lovable AI Gateway                     │  │ │
+│  │  • Match analysis via AI Gateway                             │  │ │
 │  │  • Win probability calculation                               │  │ │
 │  │  • Key factors identification                                │  │ │
 │  └─────────────────────────────────────────────────────────────┘  │ │
@@ -165,7 +157,7 @@ The platform supports complete tournament lifecycle management including round-r
 | **Recharts** | Data visualization |
 | **Lucide React** | Icon library |
 
-### Backend (Lovable Cloud)
+### Backend (Supabase)
 | Technology | Purpose |
 |------------|---------|
 | **Supabase** | Backend-as-a-Service |
@@ -173,7 +165,7 @@ The platform supports complete tournament lifecycle management including round-r
 | **Row Level Security** | Fine-grained access control |
 | **Realtime** | WebSocket-based live updates |
 | **Edge Functions** | Serverless Deno functions |
-| **Lovable AI Gateway** | AI model integration |
+| **AI Gateway** | AI model integration |
 
 ### Libraries
 | Library | Purpose |
@@ -572,7 +564,7 @@ const channel = supabase
 
 ### Overview
 
-The AI insights system provides real-time match analysis using the Lovable AI Gateway.
+The AI insights system provides real-time match analysis using the AI Gateway.
 
 ### Edge Function: `cricket-ai-insights`
 

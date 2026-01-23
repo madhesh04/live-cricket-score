@@ -1,0 +1,14 @@
+{
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:manual": "node test-runner.js --manual",
+    "test:performance": "node test-runner.js --performance",
+    "test:full": "node test-runner.js",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}

@@ -16,10 +16,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import type { Match, Player, ExtrasType, WicketType, BallEvent, InningsSummary } from '@/types/cricket';
-import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play, Timer, Volume2, VolumeX } from 'lucide-react';
+import { Undo2, Check, Flag, RotateCcw, Circle, Zap, Trophy, Equal, Eye, EyeOff, Pause, Play, Timer, Volume2, VolumeX, Music } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { playCrowdAudio, pauseCrowdAudio, isCrowdAudioPlaying } from '@/lib/sounds';
 
 interface ScoringPanelProps {
   match: Match;
@@ -87,6 +88,7 @@ export function ScoringPanel({
   const [wicketType, setWicketType] = useState<WicketType>('none');
   const [wicketPlayerId, setWicketPlayerId] = useState<string>('');
   const [showTieDialog, setShowTieDialog] = useState(false);
+  const [isCrowdPlaying, setIsCrowdPlaying] = useState(false);
 
   const battingPlayers = players.filter(p => p.team_id === battingTeamId);
   // Only show bowlers and all-rounders in the bowler selection dropdown
@@ -456,6 +458,19 @@ export function ScoringPanel({
     onBallRecorded();
   };
 
+  // Manual crowd audio controls
+  const handleToggleCrowdAudio = () => {
+    if (isCrowdPlaying) {
+      pauseCrowdAudio();
+      setIsCrowdPlaying(false);
+      toast.success('Crowd audio stopped');
+    } else {
+      playCrowdAudio();
+      setIsCrowdPlaying(true);
+      toast.success('Crowd audio playing');
+    }
+  };
+
   return (
     <div className="admin-panel p-6 space-y-6">
       {/* Header with Over Info */}
@@ -526,6 +541,17 @@ export function ScoringPanel({
                 <span className="text-sm text-muted-foreground">min</span>
               </div>
             )}
+            
+            {/* Manual Crowd Audio Control */}
+            <Button
+              variant={isCrowdPlaying ? "default" : "outline"}
+              size="sm"
+              onClick={handleToggleCrowdAudio}
+              className="flex items-center gap-2"
+            >
+              <Music className="w-4 h-4" />
+              {isCrowdPlaying ? 'Stop Crowd' : 'Play Crowd'}
+            </Button>
           </div>
         </CardContent>
       </Card>

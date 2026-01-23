@@ -1,3 +1,5 @@
+import { createKnockoutMatches, isGroupStageComplete } from '@/lib/knockoutGenerator';
+import { generateFixtures } from '@/lib/fixtureGenerator';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -28,6 +30,7 @@ import { BallByBall } from '@/components/BallByBall';
 import { MatchSummaryModal } from '@/components/MatchSummaryModal';
 import { TournamentCard } from '@/components/TournamentCard';
 import { PointsTable } from '@/components/PointsTable';
+import { TournamentFixtures } from '@/components/TournamentFixtures';
 import { toast } from 'sonner';
 import { ArrowLeft, Plus, Users, Trophy, Play, Loader2, Trash2, Zap, History, Equal, Eye, Award, Calendar, Shield } from 'lucide-react';
 import { UserManagement } from '@/components/UserManagement';
@@ -42,6 +45,7 @@ export default function AdminPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [tournamentTeams, setTournamentTeams] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeMatch, setActiveMatch] = useState<string | null>(null);
   const [activeTournament, setActiveTournament] = useState<string | null>(null);
@@ -97,17 +101,19 @@ export default function AdminPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    const [teamsRes, playersRes, matchesRes, tournamentsRes] = await Promise.all([
+    const [teamsRes, playersRes, matchesRes, tournamentsRes, tournamentTeamsRes] = await Promise.all([
       supabase.from('teams').select('*').order('name'),
       supabase.from('players').select('*').order('name'),
       supabase.from('matches').select('*').order('created_at', { ascending: false }),
       supabase.from('tournaments').select('*').order('created_at', { ascending: false }),
+      supabase.from('tournament_teams').select('*'),
     ]);
     
     setTeams((teamsRes.data || []) as Team[]);
     setPlayers((playersRes.data || []) as Player[]);
     setMatches((matchesRes.data || []) as Match[]);
     setTournaments((tournamentsRes.data || []) as Tournament[]);
+    setTournamentTeams(tournamentTeamsRes.data || []);
     setLoading(false);
   };
 
@@ -141,11 +147,20 @@ export default function AdminPage() {
       return;
     }
 
-    // Add teams to tournament
-    const teamInserts = selectedTournamentTeams.map(teamId => ({
-      tournament_id: tournamentData.id,
-      team_id: teamId,
-    }));
+    // Add teams to tournament with group assignments for group+knockout format
+    const teamInserts = selectedTournamentTeams.map((teamId, index) => {
+      let groupName = null;
+      if (tournamentFormat === 'group_knockout') {
+        const groupSize = Math.min(4, Math.ceil(selectedTournamentTeams.length / 2));
+        const groupIndex = Math.floor(index / groupSize);
+        groupName = String.fromCharCode(65 + groupIndex); // A, B, C...
+      }
+      return {
+        tournament_id: tournamentData.id,
+        team_id: teamId,
+        group_name: groupName,
+      };
+    });
 
     const { error: teamsError } = await supabase
       .from('tournament_teams')
@@ -156,7 +171,32 @@ export default function AdminPage() {
       return;
     }
 
-    toast.success('Tournament created!');
+    // Generate fixtures based on tournament format
+    const fixtures = generateFixtures(selectedTournamentTeams, tournamentFormat);
+    
+    if (fixtures.length > 0) {
+      const matchInserts = fixtures.map(fixture => ({
+        team_a_id: fixture.team_a_id,
+        team_b_id: fixture.team_b_id,
+        total_overs: parseInt(tournamentOvers) || 20,
+        venue: tournamentVenue.trim() || null,
+        status: 'scheduled' as const,
+        tournament_id: tournamentData.id,
+      }));
+
+      const { error: matchesError } = await supabase
+        .from('matches')
+        .insert(matchInserts);
+
+      if (matchesError) {
+        toast.error('Tournament created but failed to generate fixtures: ' + matchesError.message);
+      } else {
+        toast.success(`Tournament created with ${fixtures.length} fixtures!`);
+      }
+    } else {
+      toast.success('Tournament created!');
+    }
+
     setTournamentName('');
     setTournamentVenue('');
     setTournamentDescription('');
@@ -164,16 +204,45 @@ export default function AdminPage() {
     fetchData();
   };
 
+  const handleCreateKnockoutStage = async (tournamentId: string) => {
+    const tournament = tournaments.find(t => t.id === tournamentId);
+    if (!tournament) return;
+
+    try {
+      const matchCount = await createKnockoutMatches(
+        tournamentId,
+        tournamentStandings,
+        tournament.overs_per_match,
+        tournament.venue
+      );
+      
+      toast.success(`Created ${matchCount} knockout matches!`);
+      fetchData();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to create knockout matches');
+    }
+  };
+
   const handleDeleteTournament = async (tournamentId: string) => {
-    // Delete tournament teams first
+    // Delete all ball events for tournament matches first
+    const tournamentMatches = matches.filter(m => m.tournament_id === tournamentId);
+    for (const match of tournamentMatches) {
+      await supabase.from('ball_events').delete().eq('match_id', match.id);
+    }
+    
+    // Delete tournament matches
+    await supabase.from('matches').delete().eq('tournament_id', tournamentId);
+    
+    // Delete tournament teams
     await supabase.from('tournament_teams').delete().eq('tournament_id', tournamentId);
     
+    // Delete tournament
     const { error } = await supabase.from('tournaments').delete().eq('id', tournamentId);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success('Tournament deleted');
+    toast.success('Tournament deleted successfully');
     setActiveTournament(null);
     fetchData();
   };
@@ -206,20 +275,23 @@ export default function AdminPage() {
 
     const teamIds = ttData.map(t => t.team_id);
     
-    // Fetch teams and matches
+    // Fetch teams, matches, and tournament data
     const [teamsRes, matchesRes, tournamentRes] = await Promise.all([
       supabase.from('teams').select('*').in('id', teamIds),
-      supabase.from('matches').select('*').eq('tournament_id', tournamentId).eq('status', 'completed'),
+      supabase.from('matches').select('*').eq('tournament_id', tournamentId),
       supabase.from('tournaments').select('*').eq('id', tournamentId).single(),
     ]);
 
     const tournamentTeams = (teamsRes.data || []) as Team[];
-    const tournamentMatches = (matchesRes.data || []) as Match[];
+    const allTournamentMatches = (matchesRes.data || []) as Match[];
     const tournament = tournamentRes.data as Tournament;
 
     if (!tournament) return;
 
-    // Calculate standings
+    // Only consider completed matches for standings
+    const completedMatches = allTournamentMatches.filter(m => m.status === 'completed' && !m.is_super_over);
+
+    // Initialize standings
     const standingsMap = new Map<string, TeamStanding>();
     
     tournamentTeams.forEach(team => {
@@ -243,22 +315,35 @@ export default function AdminPage() {
       });
     });
 
-    // Process each match
-    for (const match of tournamentMatches.filter(m => !m.is_super_over)) {
+    // Process each completed match
+    for (const match of completedMatches) {
+      const teamAStanding = standingsMap.get(match.team_a_id);
+      const teamBStanding = standingsMap.get(match.team_b_id);
+
+      if (!teamAStanding || !teamBStanding) continue;
+
+      // Fetch ball events for this match
       const { data: ballEvents } = await supabase
         .from('ball_events')
         .select('*')
         .eq('match_id', match.id)
         .eq('is_deleted', false);
 
-      if (!ballEvents) continue;
+      if (!ballEvents || ballEvents.length === 0) {
+        // If no ball events, just mark as played
+        teamAStanding.played++;
+        teamBStanding.played++;
+        continue;
+      }
 
+      // Determine batting order
       const battingFirstId = match.toss_decision === 'bat' 
         ? match.toss_winner_id 
         : (match.toss_winner_id === match.team_a_id ? match.team_b_id : match.team_a_id);
       
       const battingSecondId = battingFirstId === match.team_a_id ? match.team_b_id : match.team_a_id;
 
+      // Calculate innings data
       const innings1Balls = ballEvents.filter(b => b.innings === 1);
       const innings2Balls = ballEvents.filter(b => b.innings === 2);
 
@@ -270,26 +355,32 @@ export default function AdminPage() {
       const innings2LegalBalls = innings2Balls.filter(b => b.is_legal_delivery).length;
       const innings2Wickets = innings2Balls.filter(b => b.is_wicket).length;
 
+      // Calculate overs faced (if all out, use full overs)
       const maxBalls = match.total_overs * 6;
       const team1OversFaced = innings1Wickets >= 10 ? maxBalls : innings1LegalBalls;
       const team2OversFaced = innings2Wickets >= 10 ? maxBalls : innings2LegalBalls;
 
+      // Update standings for both teams
       const battingFirstStanding = standingsMap.get(battingFirstId!);
       const battingSecondStanding = standingsMap.get(battingSecondId!);
 
       if (battingFirstStanding && battingSecondStanding) {
+        // Update match counts
         battingFirstStanding.played++;
+        battingSecondStanding.played++;
+
+        // Update runs and overs
         battingFirstStanding.runs_scored += innings1Runs;
         battingFirstStanding.overs_faced += team1OversFaced;
         battingFirstStanding.runs_conceded += innings2Runs;
         battingFirstStanding.overs_bowled += team2OversFaced;
 
-        battingSecondStanding.played++;
         battingSecondStanding.runs_scored += innings2Runs;
         battingSecondStanding.overs_faced += team2OversFaced;
         battingSecondStanding.runs_conceded += innings1Runs;
         battingSecondStanding.overs_bowled += team1OversFaced;
 
+        // Update points based on result
         if (match.result === 'won' && match.winner_team_id) {
           if (match.winner_team_id === battingFirstId) {
             battingFirstStanding.won++;
@@ -316,15 +407,21 @@ export default function AdminPage() {
       }
     }
 
-    // Calculate NRR
+    // Calculate NRR for each team
     standingsMap.forEach(standing => {
       const oversFaced = standing.overs_faced / 6;
       const oversBowled = standing.overs_bowled / 6;
-      const scoringRate = oversFaced > 0 ? standing.runs_scored / oversFaced : 0;
-      const concedingRate = oversBowled > 0 ? standing.runs_conceded / oversBowled : 0;
-      standing.nrr = scoringRate - concedingRate;
+      
+      if (oversFaced > 0 && oversBowled > 0) {
+        const scoringRate = standing.runs_scored / oversFaced;
+        const concedingRate = standing.runs_conceded / oversBowled;
+        standing.nrr = scoringRate - concedingRate;
+      } else {
+        standing.nrr = 0;
+      }
     });
 
+    // Sort standings by points, then NRR
     const sortedStandings = Array.from(standingsMap.values()).sort((a, b) => {
       if (b.points !== a.points) return b.points - a.points;
       return b.nrr - a.nrr;
@@ -503,7 +600,12 @@ export default function AdminPage() {
             teams={teams}
             allPlayers={players}
             onClose={() => setActiveMatch(null)}
-            onRefresh={fetchData}
+            onRefresh={() => {
+            fetchData();
+            if (activeTournament) {
+              loadTournamentStandings(activeTournament);
+            }
+          }}
           />
         )}
 
@@ -517,14 +619,69 @@ export default function AdminPage() {
               <h2 className="font-display text-2xl font-bold">
                 {tournaments.find(t => t.id === activeTournament)?.name}
               </h2>
-              {tournaments.find(t => t.id === activeTournament)?.status === 'draft' && (
-                <Button onClick={() => handleStartTournament(activeTournament)}>
-                  <Play className="w-4 h-4 mr-2" /> Start Tournament
-                </Button>
-              )}
+              <div className="flex gap-2">
+                {tournaments.find(t => t.id === activeTournament)?.status === 'draft' && (
+                  <Button onClick={() => handleStartTournament(activeTournament)}>
+                    <Play className="w-4 h-4 mr-2" /> Start Tournament
+                  </Button>
+                )}
+                {tournaments.find(t => t.id === activeTournament)?.format === 'group_knockout' && 
+                 tournaments.find(t => t.id === activeTournament)?.status === 'active' &&
+                 isGroupStageComplete(activeTournament, matches, tournamentTeams.filter(tt => tt.tournament_id === activeTournament)) && (
+                  <Button onClick={() => handleCreateKnockoutStage(activeTournament)}>
+                    <Trophy className="w-4 h-4 mr-2" /> Create Knockout Stage
+                  </Button>
+                )}
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm">
+                      <Trash2 className="w-4 h-4 mr-2" /> Delete Tournament
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Tournament?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete the tournament "{tournaments.find(t => t.id === activeTournament)?.name}" and all its matches. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={() => handleDeleteTournament(activeTournament)}
+                      >
+                        Delete Tournament
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
             
-            <PointsTable standings={tournamentStandings} />
+            <Tabs defaultValue="standings" className="space-y-4">
+              <TabsList>
+                <TabsTrigger value="standings">Points Table</TabsTrigger>
+                <TabsTrigger value="fixtures">Fixtures</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="standings">
+                <PointsTable standings={tournamentStandings} />
+              </TabsContent>
+              
+              <TabsContent value="fixtures">
+                <TournamentFixtures 
+                  tournamentId={activeTournament}
+                  teams={teams}
+                  matches={matches.filter(m => m.tournament_id === activeTournament)}
+                  onMatchStart={(matchId, tossWinner, decision) => {
+                    handleStartMatch(matchId, tossWinner, decision);
+                    setActiveMatch(matchId);
+                  }}
+                  onMatchDelete={handleDeleteMatch}
+                />
+              </TabsContent>
+            </Tabs>
           </div>
         )}
 

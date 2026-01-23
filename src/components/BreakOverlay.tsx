@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import sponsorLogo from '@/assets/sponsor-logo.png';
 import adBanner from '@/assets/ad-banner.png';
 import { startAmbientAudio, stopAmbientAudio } from '@/lib/ambientAudio';
+import iplAudio from '@/assets/Ipl.mp3';
 
 interface BreakOverlayProps {
   isActive: boolean;
@@ -25,14 +26,21 @@ export function BreakOverlay({
 
   // Handle ambient music playback - only if admin enabled it
   useEffect(() => {
+    let audio: HTMLAudioElement | null = null;
+    
     if (isActive && audioEnabled) {
-      startAmbientAudio();
-      return () => {
-        stopAmbientAudio();
-      };
-    } else if (!isActive || !audioEnabled) {
-      stopAmbientAudio();
+      audio = new Audio(iplAudio);
+      audio.loop = true;
+      audio.volume = 0.5;
+      audio.play().catch(console.warn);
     }
+    
+    return () => {
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    };
   }, [isActive, audioEnabled]);
 
   useEffect(() => {

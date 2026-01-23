@@ -66,43 +66,32 @@ export function AIInsightsCard({
     setLoading(true);
     setError(null);
 
-    const { battingTeamInnings1, battingTeamInnings2 } = getBattingTeams();
-
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cricket-ai-insights`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      // Simple mock insights for now
+      const mockInsights = {
+        summary: `${teamA.short_name} scored ${innings1Summary.total_runs}/${innings1Summary.wickets} in ${Math.floor(innings1Summary.legal_balls / 6)}.${innings1Summary.legal_balls % 6} overs. ${innings2Summary ? `${teamB.short_name} needs ${innings1Summary.total_runs - innings2Summary.total_runs + 1} runs from ${(match.total_overs * 6) - innings2Summary.legal_balls} balls.` : `${teamB.short_name} to chase.`}`,
+        prediction: innings2Summary ? 
+          (innings2Summary.total_runs > innings1Summary.total_runs ? `${teamB.short_name} likely to win` : 
+           innings2Summary.total_runs === innings1Summary.total_runs ? "Match heading for a tie" :
+           `${teamA.short_name} in strong position`) :
+          `Target of ${innings1Summary.total_runs + 1} is ${innings1Summary.total_runs > 150 ? 'challenging' : 'achievable'}`,
+        winProbability: {
+          teamA: innings2Summary ? 
+            Math.max(10, Math.min(90, 50 + (innings1Summary.total_runs - innings2Summary.total_runs) * 2)) : 50,
+          teamB: innings2Summary ? 
+            Math.max(10, Math.min(90, 50 + (innings2Summary.total_runs - innings1Summary.total_runs) * 2)) : 50
         },
-        body: JSON.stringify({
-          match: {
-            id: match.id,
-            total_overs: match.total_overs,
-            current_innings: match.current_innings,
-            status: match.status,
-          },
-          teamA: { name: teamA.name, short_name: teamA.short_name },
-          teamB: { name: teamB.name, short_name: teamB.short_name },
-          innings1Summary,
-          innings2Summary,
-          battingTeamInnings1,
-          battingTeamInnings2,
-        }),
-      });
-
-      if (!response.ok) {
-        if (response.status === 429) {
-          throw new Error('Rate limit exceeded. Please try again later.');
-        }
-        throw new Error('Failed to fetch insights');
-      }
-
-      const data = await response.json();
-      setInsights(data);
+        keyFactors: [
+          `Run rate: ${((innings2Summary?.total_runs || innings1Summary.total_runs) / Math.max(1, (innings2Summary?.legal_balls || innings1Summary.legal_balls) / 6)).toFixed(2)}`,
+          `Wickets in hand: ${10 - (innings2Summary?.wickets || innings1Summary.wickets)}`,
+          innings2Summary ? `Required rate: ${((innings1Summary.total_runs - innings2Summary.total_runs + 1) / Math.max(1, ((match.total_overs * 6) - innings2Summary.legal_balls) / 6)).toFixed(2)}` : `First innings total: ${innings1Summary.total_runs}`
+        ]
+      };
+      
+      setInsights(mockInsights);
       setLastFetchedBalls(totalBalls);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load insights');
+      setError('AI insights temporarily unavailable');
     } finally {
       setLoading(false);
     }
@@ -116,8 +105,8 @@ export function AIInsightsCard({
   }, [totalBalls, match.status]);
 
   return (
-    <div className={isTv ? 'score-card-tv' : 'score-card'}>
-      <div className="flex items-center justify-between mb-4">
+    <div className={isTv ? 'score-card-tv p-8' : 'score-card p-6'}>
+      <div className="flex items-center justify-between mb-6">
         <h3 className={`font-display font-semibold flex items-center gap-2 ${isTv ? 'text-2xl' : 'text-lg'}`}>
           <Sparkles className={`text-accent ${isTv ? 'w-6 h-6' : 'w-5 h-5'}`} />
           AI Insights
@@ -155,34 +144,34 @@ export function AIInsightsCard({
       )}
 
       {insights && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {/* Match Summary */}
-          <div>
-            <h4 className={`font-semibold text-primary mb-1 ${isTv ? 'text-lg' : 'text-sm'}`}>
+          <div className="space-y-2">
+            <h4 className={`font-semibold text-primary ${isTv ? 'text-lg' : 'text-sm'}`}>
               Match Situation
             </h4>
-            <p className={`text-foreground ${isTv ? 'text-xl' : 'text-sm'}`}>
+            <p className={`text-foreground leading-relaxed ${isTv ? 'text-xl' : 'text-sm'}`}>
               {insights.summary}
             </p>
           </div>
 
           {/* Win Probability */}
-          <div>
-            <h4 className={`font-semibold text-primary mb-2 ${isTv ? 'text-lg' : 'text-sm'}`}>
+          <div className="space-y-3">
+            <h4 className={`font-semibold text-primary ${isTv ? 'text-lg' : 'text-sm'}`}>
               Win Probability
             </h4>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {/* Team labels with percentages */}
               <div className="flex justify-between items-center">
                 <span className={`font-medium ${isTv ? 'text-lg' : 'text-sm'}`}>
                   {teamA.short_name}
                 </span>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-6">
                   <span className={`font-bold text-primary ${isTv ? 'text-xl' : 'text-base'}`}>
-                    {insights.winProbability?.teamA ?? 0}%
+                    {Math.round(insights.winProbability?.teamA ?? 0)}%
                   </span>
-                  <span className={`font-bold text-accent ${isTv ? 'text-xl' : 'text-base'}`}>
-                    {insights.winProbability?.teamB ?? 0}%
+                  <span className={`font-bold text-blue-500 ${isTv ? 'text-xl' : 'text-base'}`}>
+                    {Math.round(insights.winProbability?.teamB ?? 0)}%
                   </span>
                 </div>
                 <span className={`font-medium ${isTv ? 'text-lg' : 'text-sm'}`}>
@@ -196,7 +185,7 @@ export function AIInsightsCard({
                   style={{ width: `${insights.winProbability?.teamA ?? 0}%` }}
                 />
                 <div
-                  className="h-full bg-accent transition-all duration-500"
+                  className="h-full bg-blue-500 transition-all duration-500"
                   style={{ width: `${insights.winProbability?.teamB ?? 0}%` }}
                 />
               </div>
@@ -204,22 +193,22 @@ export function AIInsightsCard({
           </div>
 
           {/* Prediction */}
-          <div>
-            <h4 className={`font-semibold text-primary mb-1 ${isTv ? 'text-lg' : 'text-sm'}`}>
+          <div className="space-y-2">
+            <h4 className={`font-semibold text-primary ${isTv ? 'text-lg' : 'text-sm'}`}>
               Prediction
             </h4>
-            <p className={`text-foreground ${isTv ? 'text-xl' : 'text-sm'}`}>
+            <p className={`text-foreground leading-relaxed ${isTv ? 'text-xl' : 'text-sm'}`}>
               {insights.prediction}
             </p>
           </div>
 
           {/* Key Factors */}
           {insights.keyFactors.length > 0 && (
-            <div>
-              <h4 className={`font-semibold text-primary mb-1 ${isTv ? 'text-lg' : 'text-sm'}`}>
+            <div className="space-y-2">
+              <h4 className={`font-semibold text-primary ${isTv ? 'text-lg' : 'text-sm'}`}>
                 Key Factors
               </h4>
-              <ul className={`list-disc list-inside space-y-1 text-muted-foreground ${isTv ? 'text-lg' : 'text-sm'}`}>
+              <ul className={`list-disc list-inside space-y-2 text-muted-foreground ${isTv ? 'text-lg' : 'text-sm'} leading-relaxed`}>
                 {insights.keyFactors.map((factor, i) => (
                   <li key={i}>{factor}</li>
                 ))}

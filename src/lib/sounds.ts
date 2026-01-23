@@ -1,9 +1,12 @@
 // Sound effects using Web Audio API for real-time celebration sounds
 // Uses lazy initialization to comply with browser autoplay policies
 
+import crowdCheeringAudio from '@/assets/crowd-cheering.mp3';
+
 type SoundType = 'four' | 'six' | 'fifty' | 'century' | 'wicket';
 
 let audioContext: AudioContext | null = null;
+let crowdAudio: HTMLAudioElement | null = null;
 
 function getAudioContext(): AudioContext {
   if (!audioContext) {
@@ -50,16 +53,27 @@ export function playSound(type: SoundType) {
 
     switch (type) {
       case 'four':
-        // Quick double beep - energetic
-        playTone(880, 0.15, 'square', 0.25);
-        setTimeout(() => playTone(1100, 0.2, 'square', 0.3), 150);
+        // Play crowd cheering audio for 5 seconds
+        console.log('Playing four sound');
+        const fourAudio = new Audio(crowdCheeringAudio);
+        fourAudio.volume = 0.6;
+        fourAudio.play().catch(err => console.warn('Four audio failed:', err));
+        setTimeout(() => {
+          fourAudio.pause();
+          fourAudio.currentTime = 0;
+        }, 5000);
         break;
 
       case 'six':
-        // Triumphant ascending fanfare
-        playChord([523, 659, 784], 0.3, 'sine', 0.2);
-        setTimeout(() => playChord([587, 740, 880], 0.3, 'sine', 0.25), 200);
-        setTimeout(() => playChord([659, 831, 1047], 0.5, 'sine', 0.3), 400);
+        // Play crowd cheering audio for 5 seconds
+        console.log('Playing six sound');
+        const sixAudio = new Audio(crowdCheeringAudio);
+        sixAudio.volume = 0.7;
+        sixAudio.play().catch(err => console.warn('Six audio failed:', err));
+        setTimeout(() => {
+          sixAudio.pause();
+          sixAudio.currentTime = 0;
+        }, 5000);
         break;
 
       case 'fifty':
@@ -102,4 +116,28 @@ export function resumeAudioContext() {
   if (audioContext && audioContext.state === 'suspended') {
     audioContext.resume();
   }
+}
+
+// Manual crowd audio controls for admin
+export function playCrowdAudio() {
+  if (crowdAudio) {
+    crowdAudio.pause();
+    crowdAudio.currentTime = 0;
+  }
+  crowdAudio = new Audio(crowdCheeringAudio);
+  crowdAudio.volume = 0.7;
+  crowdAudio.loop = true;
+  crowdAudio.play().catch(console.warn);
+}
+
+export function pauseCrowdAudio() {
+  if (crowdAudio) {
+    crowdAudio.pause();
+    crowdAudio.currentTime = 0;
+    crowdAudio = null;
+  }
+}
+
+export function isCrowdAudioPlaying(): boolean {
+  return crowdAudio && !crowdAudio.paused;
 }

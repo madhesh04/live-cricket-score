@@ -123,11 +123,11 @@ export function SummaryOverlay({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md overflow-auto"
+          className="fixed inset-4 z-50 bg-background/95 backdrop-blur-md overflow-auto rounded-lg border border-border"
         >
           {/* Header */}
           <div className="sticky top-0 z-10 bg-background/80 backdrop-blur border-b border-border">
-            <div className="container flex items-center justify-between py-4">
+            <div className="flex items-center justify-between p-4">
               <h1 className={`font-display font-bold gradient-text-primary ${isTv ? 'text-4xl' : 'text-2xl'}`}>
                 Match Summary
               </h1>
@@ -140,7 +140,7 @@ export function SummaryOverlay({
           </div>
 
           {/* Tabs Content */}
-          <div className="container py-6">
+          <div className="p-6">
             <Tabs defaultValue="batting" className="space-y-6">
               <TabsList className={`grid grid-cols-4 w-full max-w-2xl mx-auto ${isTv ? 'h-14 text-lg' : ''}`}>
                 <TabsTrigger value="batting" className="flex items-center gap-2">

@@ -57,15 +57,23 @@ const addToRemoveQueue = (toastId: string) => {
     return;
   }
 
-  const timeout = setTimeout(() => {
-    toastTimeouts.delete(toastId);
-    dispatch({
-      type: "REMOVE_TOAST",
-      toastId: toastId,
-    });
-  }, TOAST_REMOVE_DELAY);
+  try {
+    const timeout = setTimeout(() => {
+      try {
+        toastTimeouts.delete(toastId);
+        dispatch({
+          type: "REMOVE_TOAST",
+          toastId: toastId,
+        });
+      } catch (error) {
+        console.error('Failed to remove toast:', error);
+      }
+    }, TOAST_REMOVE_DELAY);
 
-  toastTimeouts.set(toastId, timeout);
+    toastTimeouts.set(toastId, timeout);
+  } catch (error) {
+    console.error('Failed to set toast timeout:', error);
+  }
 };
 
 export const reducer = (state: State, action: Action): State => {

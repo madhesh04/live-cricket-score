@@ -49,6 +49,17 @@ export default function AuthPage() {
     return true;
   };
 
+  const handleKeyPress = (e: React.KeyboardEvent, action: 'signin' | 'signup') => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (action === 'signin') {
+        handleSignIn();
+      } else {
+        handleSignUp();
+      }
+    }
+  };
+
   const handleSignIn = async () => {
     if (!validate()) return;
     
@@ -139,6 +150,7 @@ export default function AuthPage() {
                     placeholder="user@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    onKeyPress={(e) => handleKeyPress(e, 'signin')}
                     className="bg-input"
                   />
                   {errors.email && (
@@ -153,6 +165,7 @@ export default function AuthPage() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onKeyPress={(e) => handleKeyPress(e, 'signin')}
                     className="bg-input"
                   />
                   {errors.password && (
@@ -183,6 +196,7 @@ export default function AuthPage() {
                     placeholder="user@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    onKeyPress={(e) => handleKeyPress(e, 'signup')}
                     className="bg-input"
                   />
                   {errors.email && (
@@ -197,6 +211,7 @@ export default function AuthPage() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onKeyPress={(e) => handleKeyPress(e, 'signup')}
                     className="bg-input"
                   />
                   {errors.password && (
