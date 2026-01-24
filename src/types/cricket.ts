@@ -1,8 +1,24 @@
-export type PlayerRole = 'batsman' | 'bowler' | 'all_rounder' | 'wicket_keeper';
-export type MatchStatus = 'scheduled' | 'live' | 'completed';
-export type MatchResult = 'won' | 'tied' | 'super_over' | 'no_result' | null;
-export type ExtrasType = 'none' | 'wide' | 'no_ball' | 'bye' | 'leg_bye' | 'penalty';
-export type WicketType = 'none' | 'bowled' | 'caught' | 'lbw' | 'run_out' | 'stumped' | 'hit_wicket' | 'retired' | 'timed_out' | 'obstructing';
+export type PlayerRole = "batsman" | "bowler" | "all_rounder" | "wicket_keeper";
+export type MatchStatus = "scheduled" | "live" | "completed";
+export type MatchResult = "won" | "tied" | "super_over" | "no_result" | null;
+export type ExtrasType =
+  | "none"
+  | "wide"
+  | "no_ball"
+  | "bye"
+  | "leg_bye"
+  | "penalty";
+export type WicketType =
+  | "none"
+  | "bowled"
+  | "caught"
+  | "lbw"
+  | "run_out"
+  | "stumped"
+  | "hit_wicket"
+  | "retired"
+  | "timed_out"
+  | "obstructing";
 
 export interface Team {
   id: string;
@@ -30,7 +46,7 @@ export interface Match {
   total_overs: number;
   status: MatchStatus;
   toss_winner_id?: string;
-  toss_decision?: 'bat' | 'bowl';
+  toss_decision?: "bat" | "bowl";
   current_innings: number;
   venue?: string;
   match_date?: string;
@@ -47,6 +63,8 @@ export interface Match {
   is_break_active?: boolean;
   break_duration_seconds?: number;
   break_started_at?: string;
+  crowd_audio_enabled?: boolean;
+  crowd_audio_started_at?: string;
 }
 
 export interface BallEvent {
