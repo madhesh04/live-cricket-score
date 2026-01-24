@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NeoScorer</string>
+    <string name="title_activity_main">NeoScorer</string>
+    <string name="package_name">com.neoscorer.app</string>
+    <string name="custom_url_scheme">com.neoscorer.app</string>
+</resources>
