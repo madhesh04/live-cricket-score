@@ -6,7 +6,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { AreaChart, Area, XAxis, YAxis, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line } from 'recharts';
@@ -241,14 +240,14 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] p-0">
-        <DialogHeader className="p-6 pb-4 border-b border-border bg-gradient-to-r from-primary/10 to-accent/10">
-          <div className="flex items-center justify-between">
+      <DialogContent className="max-w-4xl flex max-h-[90vh] w-[calc(100%-1rem)] flex-col p-0">
+        <DialogHeader className="p-4 pt-10 sm:p-6 sm:pb-4 border-b border-border bg-gradient-to-r from-primary/10 to-accent/10">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <DialogTitle className="font-display text-2xl">
                 {teamA?.name} vs {teamB?.name}
               </DialogTitle>
-              <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
                 {match.venue && (
                   <span className="flex items-center gap-1">
                     <MapPin className="w-4 h-4" /> {match.venue}
@@ -265,25 +264,25 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {match.result === 'tied' && (
-                <Badge variant="secondary" className="bg-muted text-primary text-lg px-4 py-2">
+                <Badge variant="secondary" className="bg-muted text-primary rounded-md text-base px-3 py-1.5">
                   <Equal className="w-4 h-4 mr-2" /> Match Tied
                 </Badge>
               )}
               {match.result === 'super_over' && winner && (
-                <Badge variant="secondary" className="bg-muted text-primary text-lg px-4 py-2">
+                <Badge variant="secondary" className="bg-muted text-primary rounded-md text-base px-3 py-1.5">
                   <Zap className="w-4 h-4 mr-2" /> {winner.short_name} Won (Super Over)
                 </Badge>
               )}
               {match.result === 'won' && winner && (
-                <Badge variant="default" className="bg-primary text-primary-foreground text-lg px-4 py-2">
+                <Badge variant="default" className="bg-primary text-primary-foreground rounded-md text-base px-3 py-1.5">
                   <Trophy className="w-4 h-4 mr-2" /> {winner.name} Won
                 </Badge>
               )}
               
               {/* Download Buttons */}
-              <div className="flex gap-2 ml-4">
+              <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -341,7 +340,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
           </div>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[calc(90vh-120px)]">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
@@ -604,7 +603,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
               </TabsContent>
             </Tabs>
           )}
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );

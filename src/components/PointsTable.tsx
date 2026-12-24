@@ -51,13 +51,13 @@ export function PointsTable({ standings, loading, showGroup }: PointsTableProps)
                   <TableRow className="bg-muted/50">
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Team</TableHead>
-                    <TableHead className="text-center">P</TableHead>
-                    <TableHead className="text-center">W</TableHead>
-                    <TableHead className="text-center">L</TableHead>
-                    <TableHead className="text-center">T</TableHead>
-                    <TableHead className="text-center">NR</TableHead>
-                    <TableHead className="text-center">Pts</TableHead>
-                    <TableHead className="text-center">NRR</TableHead>
+                    <TableHead className="px-2 text-center">P</TableHead>
+                    <TableHead className="px-2 text-center">W</TableHead>
+                    <TableHead className="hidden text-center sm:table-cell">L</TableHead>
+                    <TableHead className="hidden text-center sm:table-cell">T</TableHead>
+                    <TableHead className="hidden text-center sm:table-cell">NR</TableHead>
+                    <TableHead className="px-2 text-center">Pts</TableHead>
+                    <TableHead className="px-2 text-center">NRR</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -68,7 +68,7 @@ export function PointsTable({ standings, loading, showGroup }: PointsTableProps)
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                          <div className="hidden w-8 h-8 rounded-full bg-primary/10 items-center justify-center">
                             <span className="text-xs font-bold text-primary">
                               {standing.team_short_name.substring(0, 2)}
                             </span>
@@ -76,20 +76,20 @@ export function PointsTable({ standings, loading, showGroup }: PointsTableProps)
                           <span className="font-medium">{standing.team_short_name}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-center">{standing.played}</TableCell>
-                      <TableCell className="text-center text-green-600 font-medium">
+                      <TableCell className="px-2 text-center">{standing.played}</TableCell>
+                      <TableCell className="px-2 text-center text-green-600 font-medium">
                         {standing.won}
                       </TableCell>
-                      <TableCell className="text-center text-red-500">
+                      <TableCell className="hidden text-center text-red-500 sm:table-cell">
                         {standing.lost}
                       </TableCell>
-                      <TableCell className="text-center text-amber-500">
+                      <TableCell className="hidden text-center text-amber-500 sm:table-cell">
                         {standing.tied}
                       </TableCell>
-                      <TableCell className="text-center text-muted-foreground">
+                      <TableCell className="hidden text-center text-muted-foreground sm:table-cell">
                         {standing.no_result}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="px-2 text-center">
                         <span className="font-display font-bold text-lg">{standing.points}</span>
                       </TableCell>
                       <TableCell className={`text-center font-mono ${getNRRColorClass(standing.nrr)}`}>
