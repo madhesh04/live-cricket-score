@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { maxWickets } from "@/lib/scoring";
 import { useMatch } from "@/hooks/useMatch";
 import { useTournament } from "@/hooks/useTournament";
 import { useCrowdAudioSync } from "@/hooks/useCrowdAudioSync";
@@ -134,8 +135,9 @@ export default function AdminPage() {
     }
   }, [authLoading, isAuthenticated, isAdmin]);
 
+  // The spinner is for the first load only: showing it on refresh would
+  // unmount the scoring panel after every ball.
   const fetchData = async () => {
-    setLoading(true);
     const [
       teamsRes,
       playersRes,
@@ -441,10 +443,15 @@ export default function AdminPage() {
 
       // Calculate overs faced (if all out, use full overs)
       const maxBalls = match.total_overs * 6;
-      const team1OversFaced =
-        innings1Wickets >= 10 ? maxBalls : innings1LegalBalls;
-      const team2OversFaced =
-        innings2Wickets >= 10 ? maxBalls : innings2LegalBalls;
+      const allOut = (teamId: string | undefined, wickets: number) =>
+        wickets >=
+        maxWickets(players.filter((p) => p.team_id === teamId).length, false);
+      const team1OversFaced = allOut(battingFirstId, innings1Wickets)
+        ? maxBalls
+        : innings1LegalBalls;
+      const team2OversFaced = allOut(battingSecondId, innings2Wickets)
+        ? maxBalls
+        : innings2LegalBalls;
 
       // Update standings for both teams
       const battingFirstStanding = standingsMap.get(battingFirstId!);
@@ -1905,8 +1912,8 @@ function ActiveScoringSession({
           teamAName={teamA?.short_name}
           teamBName={teamB?.short_name}
           onBallRecorded={() => {
-            refetch();
             onRefresh();
+            return refetch();
           }}
         />
       </div>

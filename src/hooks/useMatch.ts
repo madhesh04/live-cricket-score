@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { bowlerRunsConceded, compareDeliveries, isBowlerWicket, nextBatsmen } from '@/lib/scoring';
 import { supabase } from '@/integrations/supabase/client';
 import type { Match, Team, BallEvent, InningsSummary, BatsmanStats, BowlerStats, Player } from '@/types/cricket';
 
@@ -11,12 +12,17 @@ export function useMatch(matchId: string | null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
+  // Polling, realtime and manual refetches overlap; never apply an older reply over a newer one.
+  const requestSeq = useRef(0);
+  const appliedSeq = useRef(0);
 
   const fetchMatch = useCallback(async () => {
     if (!matchId) {
       setLoading(false);
       return;
     }
+
+    const seq = ++requestSeq.current;
 
     // Only show blocking spinner on the very first load
     const isInitialLoad = !hasLoaded;
@@ -31,7 +37,6 @@ export function useMatch(matchId: string | null) {
         .single();
 
       if (matchError) throw matchError;
-      setMatch(matchData as Match);
 
       // Fetch teams, players, and ball events in parallel for better performance
       const [teamsResult, ballResult] = await Promise.all([
@@ -48,6 +53,11 @@ export function useMatch(matchId: string | null) {
           .order('over_number', { ascending: true })
           .order('ball_number', { ascending: true }),
       ]);
+
+      if (ballResult.error) throw ballResult.error;
+      if (seq < appliedSeq.current) return;
+      appliedSeq.current = seq;
+      setMatch(matchData as Match);
 
       if (teamsResult.data) {
         const teamAData = teamsResult.data.find(t => t.id === matchData.team_a_id);
@@ -66,7 +76,7 @@ export function useMatch(matchId: string | null) {
         }
       }
 
-      setBallEvents((ballResult.data || []) as BallEvent[]);
+      setBallEvents(((ballResult.data || []) as BallEvent[]).sort(compareDeliveries));
       setHasLoaded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
@@ -216,8 +226,8 @@ export function useMatch(matchId: string | null) {
         stats.overs = Math.floor(stats.balls / 6);
       }
       
-      stats.runs_conceded += ball.runs + ball.extras_runs;
-      if (ball.is_wicket && ball.wicket_type !== 'run_out') {
+      stats.runs_conceded += bowlerRunsConceded(ball);
+      if (isBowlerWicket(ball)) {
         stats.wickets++;
       }
 
@@ -254,23 +264,7 @@ export function useMatch(matchId: string | null) {
       inningsBalls.filter(b => b.is_wicket && b.wicket_player_id).map(b => b.wicket_player_id)
     );
 
-    // Start with positions recorded on the last ball
-    let striker: string | null = lastBall.striker_id;
-    let nonStriker: string | null = lastBall.non_striker_id;
-
-    // Apply strike rotation that would occur AFTER the last ball:
-    // 1. Swap on odd total runs (excluding wides)
-    // 2. Swap at end of over (ball 6 and legal)
-    const totalRuns = lastBall.runs + lastBall.extras_runs;
-    const wasWide = lastBall.extras_type === 'wide';
-    const wasLegal = lastBall.is_legal_delivery;
-    const wasEndOfOver = wasLegal && lastBall.ball_number === 6;
-
-    const swapForRuns = !wasWide && totalRuns % 2 === 1;
-    // XOR: swap if exactly one condition is true
-    if (swapForRuns !== wasEndOfOver) {
-      [striker, nonStriker] = [nonStriker, striker];
-    }
+    const [striker, nonStriker] = nextBatsmen(lastBall);
 
     // If a batsman was dismissed on the last ball, we still show them until
     // the next ball is recorded with the replacement. This ensures we always
