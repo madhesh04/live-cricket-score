@@ -123,7 +123,6 @@ export function ScoringPanel({
   const [wicketType, setWicketType] = useState<WicketType>("none");
   const [wicketPlayerId, setWicketPlayerId] = useState<string>("");
   const [showTieDialog, setShowTieDialog] = useState(false);
-  const [isCrowdPlaying, setIsCrowdPlaying] = useState(false);
 
   const battingPlayers = players.filter((p) => p.team_id === battingTeamId);
   // Only show bowlers and all-rounders in the bowler selection dropdown
@@ -138,6 +137,7 @@ export function ScoringPanel({
     (p) => !dismissedSet.has(p.id),
   );
 
+  const isCrowdPlaying = !!match.crowd_audio_enabled;
   const isLegalDelivery = extrasType !== "wide" && extrasType !== "no_ball";
 
   const lastAppliedBallIdRef = useRef<string | null>(null);
@@ -165,6 +165,8 @@ export function ScoringPanel({
     setBowlerId(wasEndOfOver ? "" : lastBallEvent.bowler_id || "");
 
     lastAppliedBallIdRef.current = lastBallEvent.id;
+    // Runs once per new ball; other changes to the same ball must not reset selections.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastBallEvent?.id]);
 
   // When innings changes (or a new match is loaded), allow auto-population to run again.
@@ -437,6 +439,8 @@ export function ScoringPanel({
       maxWickets: maxWickets(battingPlayers.length, !!match.is_super_over),
     });
     if (outcome !== "continue") handleEndInnings();
+    // Keyed on the score only, so reopening or refetching cannot end an innings twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     innings1Summary?.total_runs,
     innings1Summary?.legal_balls,
@@ -488,7 +492,7 @@ export function ScoringPanel({
 
   // Toggle break audio
   const handleToggleBreakAudio = async () => {
-    const newValue = !(match as any).break_audio_enabled;
+    const newValue = !match.break_audio_enabled;
 
     await supabase
       .from("matches")
@@ -516,8 +520,6 @@ export function ScoringPanel({
         return;
       }
 
-      // Optimistically update local state
-      setIsCrowdPlaying(newValue);
       toast.success(
         newValue ? "Crowd audio playing on all devices" : "Crowd audio stopped",
       );
@@ -587,11 +589,11 @@ export function ScoringPanel({
             {/* Break Audio Toggle */}
             <div className="flex items-center gap-2 sm:gap-3">
               <Switch
-                checked={(match as any).break_audio_enabled || false}
+                checked={match.break_audio_enabled || false}
                 onCheckedChange={handleToggleBreakAudio}
               />
               <label className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
-                {(match as any).break_audio_enabled ? (
+                {match.break_audio_enabled ? (
                   <Volume2 className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                 ) : (
                   <VolumeX className="w-3 h-3 sm:w-4 sm:h-4" />

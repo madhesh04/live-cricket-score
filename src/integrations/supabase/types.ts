@@ -135,6 +135,8 @@ export type Database = {
           break_duration_seconds: number | null
           break_started_at: string | null
           created_at: string
+          crowd_audio_enabled: boolean | null
+          crowd_audio_started_at: string | null
           current_innings: number | null
           id: string
           is_break_active: boolean | null
@@ -159,6 +161,8 @@ export type Database = {
           break_duration_seconds?: number | null
           break_started_at?: string | null
           created_at?: string
+          crowd_audio_enabled?: boolean | null
+          crowd_audio_started_at?: string | null
           current_innings?: number | null
           id?: string
           is_break_active?: boolean | null
@@ -183,6 +187,8 @@ export type Database = {
           break_duration_seconds?: number | null
           break_started_at?: string | null
           created_at?: string
+          crowd_audio_enabled?: boolean | null
+          crowd_audio_started_at?: string | null
           current_innings?: number | null
           id?: string
           is_break_active?: boolean | null

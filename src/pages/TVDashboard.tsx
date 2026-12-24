@@ -73,7 +73,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
     );
   }
 
-  if (error || !match || !teamA || !teamB) {
+  if (!match || !teamA || !teamB) {
     return (
       <div className="tv-mode flex items-center justify-center">
         <div className="text-center">
@@ -124,7 +124,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
         durationSeconds={match.break_duration_seconds || 300}
         startedAt={match.break_started_at}
         variant="tv"
-        audioEnabled={(match as any).break_audio_enabled || false}
+        audioEnabled={match.break_audio_enabled || false}
       />
 
       {/* Summary Overlay */}

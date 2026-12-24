@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { pollDelay } from '@/lib/polling';
 import { bowlerRunsConceded, compareDeliveries, isBowlerWicket, nextBatsmen } from '@/lib/scoring';
 import { supabase } from '@/integrations/supabase/client';
 import type { Match, Team, BallEvent, InningsSummary, BatsmanStats, BowlerStats, Player } from '@/types/cricket';
@@ -15,6 +16,7 @@ export function useMatch(matchId: string | null) {
   // Polling, realtime and manual refetches overlap; never apply an older reply over a newer one.
   const requestSeq = useRef(0);
   const appliedSeq = useRef(0);
+  const [liveConnected, setLiveConnected] = useState(false);
 
   const fetchMatch = useCallback(async () => {
     if (!matchId) {
@@ -78,6 +80,7 @@ export function useMatch(matchId: string | null) {
 
       setBallEvents(((ballResult.data || []) as BallEvent[]).sort(compareDeliveries));
       setHasLoaded(true);
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
     } finally {
@@ -119,23 +122,41 @@ export function useMatch(matchId: string | null) {
           fetchMatch();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        const connected = status === 'SUBSCRIBED';
+        setLiveConnected(connected);
+        // Catch anything that changed while we were not listening.
+        if (connected) fetchMatch();
+      });
 
     return () => {
+      setLiveConnected(false);
       supabase.removeChannel(channel);
     };
   }, [matchId, fetchMatch]);
 
-  // Fallback polling: ensures UI updates even if realtime is unavailable or delayed.
+  // Fallback polling, in case live updates are unavailable or miss a change.
   useEffect(() => {
     if (!matchId) return;
 
-    const interval = setInterval(() => {
-      fetchMatch();
-    }, 3000);
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const schedule = () => {
+      clearInterval(interval);
+      const delay = pollDelay(liveConnected, document.hidden);
+      if (delay !== null) interval = setInterval(fetchMatch, delay);
+    };
+    const onVisibilityChange = () => {
+      if (!document.hidden) fetchMatch();
+      schedule();
+    };
 
-    return () => clearInterval(interval);
-  }, [matchId, fetchMatch]);
+    schedule();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [matchId, fetchMatch, liveConnected]);
 
   const getInningsSummary = useCallback((innings: number): InningsSummary => {
     const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);

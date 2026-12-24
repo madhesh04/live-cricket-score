@@ -10,7 +10,7 @@ let crowdAudio: HTMLAudioElement | null = null;
 
 function getAudioContext(): AudioContext {
   if (!audioContext) {
-    audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    audioContext = new (window.AudioContext || (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
   }
   return audioContext;
 }
@@ -52,7 +52,7 @@ export function playSound(type: SoundType) {
     }
 
     switch (type) {
-      case 'four':
+      case 'four': {
         // Play crowd cheering audio for 5 seconds
         console.log('Playing four sound');
         const fourAudio = new Audio(crowdCheeringAudio);
@@ -63,8 +63,9 @@ export function playSound(type: SoundType) {
           fourAudio.currentTime = 0;
         }, 5000);
         break;
+      }
 
-      case 'six':
+      case 'six': {
         // Play crowd cheering audio for 5 seconds
         console.log('Playing six sound');
         const sixAudio = new Audio(crowdCheeringAudio);
@@ -75,8 +76,9 @@ export function playSound(type: SoundType) {
           sixAudio.currentTime = 0;
         }, 5000);
         break;
+      }
 
-      case 'fifty':
+      case 'fifty': {
         // Celebratory melody - achievement sound
         const fiftyNotes = [523, 659, 784, 1047];
         fiftyNotes.forEach((note, i) => {
@@ -84,8 +86,9 @@ export function playSound(type: SoundType) {
         });
         setTimeout(() => playChord([784, 988, 1175], 0.6, 'sine', 0.25), 500);
         break;
+      }
 
-      case 'century':
+      case 'century': {
         // Grand celebration - epic achievement
         const centuryNotes = [392, 494, 587, 784, 988];
         centuryNotes.forEach((note, i) => {
@@ -98,6 +101,7 @@ export function playSound(type: SoundType) {
           playChord([880, 1109, 1319, 1760], 1.0, 'sine', 0.25);
         }, 1000);
         break;
+      }
 
       case 'wicket':
         // Dramatic descending sound - tension

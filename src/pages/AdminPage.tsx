@@ -65,6 +65,7 @@ import type {
   Tournament,
   TournamentFormat,
   TeamStanding,
+  TournamentTeam,
 } from "@/types/tournament";
 
 export default function AdminPage() {
@@ -75,7 +76,7 @@ export default function AdminPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [tournamentTeams, setTournamentTeams] = useState<any[]>([]);
+  const [tournamentTeams, setTournamentTeams] = useState<TournamentTeam[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeMatch, setActiveMatch] = useState<string | null>(null);
   const [activeTournament, setActiveTournament] = useState<string | null>(null);

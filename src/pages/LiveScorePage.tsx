@@ -59,7 +59,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
     );
   }
 
-  if (error || !match || !teamA || !teamB) {
+  if (!match || !teamA || !teamB) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -121,7 +121,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
         isActive={match.is_break_active || false}
         durationSeconds={match.break_duration_seconds || 300}
         startedAt={match.break_started_at}
-        audioEnabled={(match as any).break_audio_enabled || false}
+        audioEnabled={match.break_audio_enabled || false}
       />
 
       {/* Summary Overlay - Shows previous innings data when in 2nd innings */}
