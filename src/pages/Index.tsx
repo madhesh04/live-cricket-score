@@ -1,3 +1,4 @@
+import { AppearanceButton } from "@/components/AppearanceButton";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +45,7 @@ export default function Index() {
   const recentMatches = matches.filter((m) => m.status !== "live");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="app-surface min-h-screen bg-background">
       {/* Hero */}
       <header className="border-b border-border">
         <div className="container flex flex-wrap items-center justify-between gap-2 py-3">
@@ -53,6 +54,7 @@ export default function Index() {
             <h1 className="font-display text-3xl font-bold">NeoScorer</h1>
           </div>
           <div className="flex items-center gap-2">
+            <AppearanceButton />
             {isAuthenticated ? (
               <>
                 {/* Role Badge */}

@@ -1,3 +1,4 @@
+import { AppearanceButton } from "@/components/AppearanceButton";
 import { useEffect, useState } from "react";
 import { useMatch } from "@/hooks/useMatch";
 import { useCelebrations } from "@/hooks/useCelebrations";
@@ -147,11 +148,14 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
       )}
 
       {/* One screen, no scrolling: a TV across the ground has no one to scroll it. */}
-      <div className="flex h-screen flex-col gap-4 overflow-hidden bg-background p-4 xl:p-6">
+      <div className="app-surface flex h-screen flex-col gap-4 overflow-hidden bg-background p-4 xl:p-6">
         <header className="flex items-center justify-between gap-4">
           <h1 className="truncate font-display text-3xl font-semibold leading-snug xl:text-5xl xl:leading-snug">
             {teamA.name} v {teamB.name}
           </h1>
+          <span className="ml-auto">
+            <AppearanceButton />
+          </span>
           <span className="shrink-0 font-display text-3xl tabular-nums text-muted-foreground xl:text-4xl">
             {currentTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </span>

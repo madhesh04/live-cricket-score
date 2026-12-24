@@ -5,6 +5,7 @@
 @layer base {
   /* The app's own blue (Tide theme) on white and neutral greys. */
   :root {
+    --board: 243 75% 58%;
     --background: 0 0% 96%;
     --foreground: 0 0% 9%;
     --card: 0 0% 98%;
@@ -33,6 +34,47 @@
     --radius: 0.625rem;
     --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
     --font-body: "Barlow", system-ui, sans-serif;
+  }
+}
+
+@layer base {
+  .dark {
+    --background: 228 12% 8%;
+    --foreground: 0 0% 96%;
+    --card: 228 11% 13%;
+    --card-foreground: 0 0% 96%;
+    --popover: 228 11% 13%;
+    --popover-foreground: 0 0% 96%;
+    --secondary: 228 14% 22%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 228 10% 18%;
+    --muted-foreground: 228 8% 70%;
+    --accent: 228 14% 22%;
+    --accent-foreground: 0 0% 96%;
+    --border: 228 10% 24%;
+    --input: 228 10% 32%;
+    --boundary-four: 200 100% 65%;
+    --boundary-six: 280 100% 76%;
+    --live: 352 95% 68%;
+    color-scheme: dark;
+  }
+  .dark body { color-scheme: dark; }
+
+  /* With a background chosen, page shells let it through; cards stay solid. */
+  html:not([data-backdrop="plain"]) body {
+    background-color: hsl(var(--background));
+  }
+  html:not([data-backdrop="plain"]) .app-surface {
+    background: transparent;
+  }
+  html[data-backdrop="balls"] :is(.score-card, .score-card-tv):not(.scoreboard) {
+    background: hsl(var(--card) / 0.8);
+  }
+  html[data-backdrop="glow"] body {
+    background-image:
+      radial-gradient(60rem 40rem at 0% 0%, hsl(var(--primary) / 0.18), transparent 70%),
+      radial-gradient(50rem 40rem at 100% 100%, hsl(var(--primary) / 0.14), transparent 70%);
+    background-attachment: fixed;
   }
 }
 
@@ -151,19 +193,19 @@
 
   /* The score itself: solid blue with white figures. Components inside follow these tokens. */
   .scoreboard {
-    --background: 243 70% 18%;
+    --background: 0 0% 8%;
     --foreground: 0 0% 100%;
     --primary: 0 0% 100%;
-    --primary-foreground: 243 75% 48%;
-    --secondary: 243 60% 68%;
-    --secondary-foreground: 243 80% 12%;
-    --muted: 243 62% 45%;
-    --muted-foreground: 230 100% 93%;
-    --border: 240 80% 74%;
+    --primary-foreground: var(--board);
+    --secondary: 0 0% 88%;
+    --secondary-foreground: 0 0% 8%;
+    --muted: 0 0% 0% / 0.25;
+    --muted-foreground: 0 0% 96%;
+    --border: 0 0% 100% / 0.4;
     --boundary-four: 196 95% 76%;
     --boundary-six: 285 100% 85%;
     --live: 0 100% 86%;
-    background-color: hsl(243 75% 58%);
+    background-color: hsl(var(--board));
     color: hsl(var(--foreground));
   }
 

@@ -1,3 +1,4 @@
+import { AppearanceButton } from "@/components/AppearanceButton";
 import {
   createKnockoutMatches,
   isGroupStageComplete,
@@ -692,7 +693,7 @@ export default function AdminPage() {
   const completedMatches = matches.filter((m) => m.status === "completed");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="app-surface min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 sticky top-0 z-10">
         <div className="container py-2 flex items-center justify-between">
@@ -702,6 +703,7 @@ export default function AdminPage() {
             </Button>
             <h1 className="font-display text-2xl font-bold">Manage matches</h1>
           </div>
+          <AppearanceButton />
         </div>
       </header>
 
