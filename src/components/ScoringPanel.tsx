@@ -321,40 +321,18 @@ export function ScoringPanel({
     }
 
     await withSaveLock(async () => {
-      const wasDecided =
-        match.status === "completed" &&
-        (match.result === "won" || match.result === "tied");
-      const reopen = {
-        ...(wasDecided && {
-          status: "live" as const,
-          result: null,
-          winner_team_id: null,
-        }),
-        ...(undoBall.innings < currentInnings && {
-          current_innings: undoBall.innings,
-        }),
-      };
-
-      // Reopen first: if that fails nothing is deleted, and Undo can be retried.
-      if (Object.keys(reopen).length) {
-        const { error } = await supabase
-          .from("matches")
-          .update(reopen)
-          .eq("id", match.id);
-        if (error) {
-          toast.error("Could not reopen the match, nothing was undone");
-          return;
-        }
-      }
-
       undoneBallIdRef.current = undoBall.id;
-      const { error } = await supabase
-        .from("ball_events")
-        .update({ is_deleted: true })
-        .eq("id", undoBall.id);
+      // One database call: the delete and any reopening happen together or not at all.
+      const { error } = await supabase.rpc("undo_delivery", {
+        _ball_id: undoBall.id,
+      });
       if (error) {
         undoneBallIdRef.current = null;
-        toast.error("Failed to undo ball");
+        toast.error(
+          error.code === "PGRST202"
+            ? "Undo needs the latest database migration"
+            : "Failed to undo ball",
+        );
         return;
       }
 
