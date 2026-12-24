@@ -6,7 +6,7 @@
 ![Version](https://img.shields.io/badge/version-1.0.0-green?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
 
-**A modern, real-time cricket scoring application with AI-powered analytics and live broadcasting capabilities.**
+**A modern, real-time cricket scoring application with live match stats and broadcasting capabilities.**
 
 [Features](#features) • [Tech Stack](#tech-stack) • [Setup](#setup--installation) • [Usage](#usage)
 
@@ -23,7 +23,7 @@
 - [Database Schema](#database-schema)
 - [Authentication & Authorization](#authentication--authorization)
 - [Real-Time System](#real-time-system)
-- [AI Insights Engine](#ai-insights-engine)
+- [Match Stats](#match-stats)
 - [User Roles & Views](#user-roles--views)
 - [Application Routes](#application-routes)
 - [Key Components](#key-components)
@@ -39,10 +39,10 @@
 NeoScorer is a comprehensive cricket match management platform designed for modern cricket scoring needs:
 
 - **Scorers/Admins**: Complete match control with intuitive ball-by-ball scoring interface
-- **Viewers**: Real-time score updates with live statistics and AI insights
+- **Viewers**: Real-time score updates with live statistics
 - **Broadcasters**: TV-optimized dashboard perfect for large-screen displays
 
-Built with modern web technologies, NeoScorer provides seamless real-time updates, comprehensive match statistics, and AI-powered match analysis to enhance the cricket viewing experience.
+Built with modern web technologies, NeoScorer provides seamless real-time updates, comprehensive match statistics, and match stats to enhance the cricket viewing experience.
 
 ---
 
@@ -53,7 +53,7 @@ Built with modern web technologies, NeoScorer provides seamless real-time update
 - ⚡ **Real-time scoring** with instant updates across all connected devices
 - 🏆 **Ball-by-ball tracking** with comprehensive delivery types and dismissal modes
 - 📊 **Live statistics** including run rates, strike rates, and bowling figures
-- 🤖 **AI-powered insights** with match predictions and win probability analysis
+- 📈 **Match stats** with run rates, required rate and a rough win estimate
 - 📱 **Responsive design** optimized for desktop, tablet, and mobile devices
 - 📺 **TV dashboard** with large-screen optimized interface for broadcasting
 
@@ -113,7 +113,7 @@ Built with modern web technologies, NeoScorer provides seamless real-time update
 │                    Edge Functions                                  │ │
 │  ┌─────────────────────────────────────────────────────────────┐  │ │
 │  │  cricket-ai-insights                                         │  │ │
-│  │  • Match analysis via AI provider                            │  │ │
+│  │  • Unused; the app never calls it                            │  │ │
 │  │  • Win probability calculation                               │  │ │
 │  │  • Key factors identification                                │  │ │
 │  └─────────────────────────────────────────────────────────────┘  │ │
@@ -326,15 +326,13 @@ The application uses a hybrid approach for real-time updates:
 
 ---
 
-## 🤖 AI Insights Engine
+## Match Stats
 
-### Overview
+The viewer page works out run rate, projected total, required rate and a rough
+win estimate from the score, in the browser. It does not use an AI model.
 
-The AI insights system provides real-time match analysis using an AI model provider.
-
-### Edge Function: `cricket-ai-insights`
-
-**Endpoint**: `POST /functions/v1/cricket-ai-insights`
+`supabase/functions/cricket-ai-insights` is an earlier AI function that the app
+does not call. If it is still deployed, delete it.
 
 ---
 
