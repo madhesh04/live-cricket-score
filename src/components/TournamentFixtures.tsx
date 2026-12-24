@@ -101,7 +101,7 @@ export function TournamentFixtures({
       {completedMatches.length > 0 && (
         <div className="space-y-4">
           <h3 className="font-display text-lg font-bold flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-green-600" />
+            <CheckCircle className="w-4 h-4 text-primary" />
             Completed Matches ({completedMatches.length})
           </h3>
           <div className="grid gap-4">
@@ -197,7 +197,7 @@ function FixtureCard({
           <div className="flex items-center gap-2">
             {getStatusBadge()}
             {status === 'completed' && winner && (
-              <Badge className="bg-green-100 text-green-700">
+              <Badge className="bg-secondary text-secondary-foreground">
                 <Trophy className="w-3 h-3 mr-1" />
                 {winner} Won
               </Badge>
