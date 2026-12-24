@@ -1856,6 +1856,13 @@ function ActiveScoringSession({
     .filter((b) => b.innings === match.current_innings && !b.is_deleted)
     .pop();
 
+  // Before the second innings has a ball, Undo reaches back to the first.
+  const undoBall =
+    lastBall ??
+    (match.current_innings === 2
+      ? ballEvents.filter((b) => b.innings === 1 && !b.is_deleted).pop()
+      : undefined);
+
   const dismissedBatsmanIds = Array.from(
     new Set(
       ballEvents
@@ -1906,8 +1913,8 @@ function ActiveScoringSession({
           currentInnings={match.current_innings}
           currentOver={Math.floor(currentSummary.legal_balls / 6)}
           ballsInOver={currentSummary.legal_balls % 6}
-          lastBallId={lastBall?.id}
           lastBallEvent={lastBall}
+          undoBall={undoBall}
           innings1Summary={innings1Summary}
           innings2Summary={innings2Summary}
           teamAName={teamA?.short_name}

@@ -21,7 +21,7 @@ export function useMatch(matchId: string | null) {
   const fetchMatch = useCallback(async () => {
     if (!matchId) {
       setLoading(false);
-      return;
+      return true;
     }
 
     const seq = ++requestSeq.current;
@@ -40,8 +40,8 @@ export function useMatch(matchId: string | null) {
 
       if (matchError) throw matchError;
 
-      // Fetch teams, players, and ball events in parallel for better performance
-      const [teamsResult, ballResult] = await Promise.all([
+      // Fetch everything before applying anything, so a slow reply cannot overwrite a newer one
+      const [teamsResult, ballResult, playersResult] = await Promise.all([
         supabase
           .from('teams')
           .select('*')
@@ -54,10 +54,14 @@ export function useMatch(matchId: string | null) {
           .order('innings', { ascending: true })
           .order('over_number', { ascending: true })
           .order('ball_number', { ascending: true }),
+        supabase
+          .from('players')
+          .select('*')
+          .in('team_id', [matchData.team_a_id, matchData.team_b_id]),
       ]);
 
       if (ballResult.error) throw ballResult.error;
-      if (seq < appliedSeq.current) return;
+      if (seq < appliedSeq.current) return true;
       appliedSeq.current = seq;
       setMatch(matchData as Match);
 
@@ -67,22 +71,19 @@ export function useMatch(matchId: string | null) {
         setTeamA(teamAData as Team);
         setTeamB(teamBData as Team);
 
-        // Fetch players for both teams
-        const { data: playersData } = await supabase
-          .from('players')
-          .select('*')
-          .in('team_id', [matchData.team_a_id, matchData.team_b_id]);
+      }
 
-        if (playersData) {
-          setPlayers(playersData as Player[]);
-        }
+      if (playersResult.data) {
+        setPlayers(playersResult.data as Player[]);
       }
 
       setBallEvents(((ballResult.data || []) as BallEvent[]).sort(compareDeliveries));
       setHasLoaded(true);
       setError(null);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
+      return false;
     } finally {
       if (isInitialLoad) setLoading(false);
     }
