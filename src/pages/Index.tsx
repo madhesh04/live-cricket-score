@@ -1,3 +1,4 @@
+import { AppearanceButton } from "@/components/AppearanceButton";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,19 +45,20 @@ export default function Index() {
   const recentMatches = matches.filter((m) => m.status !== "live");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="app-surface min-h-screen bg-background">
       {/* Hero */}
       <header className="border-b border-border">
-        <div className="container py-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="container flex flex-wrap items-center justify-between gap-2 py-3">
+          <div className="flex items-center gap-2">
             <Trophy className="w-8 h-8 text-primary" />
             <h1 className="font-display text-3xl font-bold">NeoScorer</h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <AppearanceButton />
             {isAuthenticated ? (
               <>
                 {/* Role Badge */}
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted text-sm">
+                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded bg-muted text-sm">
                   {isAdmin ? (
                     <>
                       <Shield className="w-4 h-4 text-primary" />
@@ -76,7 +78,7 @@ export default function Index() {
                     variant="secondary"
                     onClick={() => navigate("/admin")}
                   >
-                    <Plus className="w-4 h-4 mr-2" /> Admin
+                    <Plus className="w-4 h-4 mr-2" /> Manage
                   </Button>
                 )}
 
@@ -86,14 +88,14 @@ export default function Index() {
               </>
             ) : (
               <Button onClick={() => navigate("/auth")}>
-                <LogIn className="w-4 h-4 mr-2" /> Login
+                <LogIn className="w-4 h-4 mr-2" /> Sign in
               </Button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="container py-8">
+      <main className="container py-4 md:py-8">
         {/* Live Matches */}
         {liveMatches.length > 0 && (
           <section className="mb-10">
@@ -109,12 +111,12 @@ export default function Index() {
                 >
                   <CardHeader className="pb-2">
                     <CardTitle className="font-display text-xl">
-                      {match.team_a?.short_name} vs {match.team_b?.short_name}
+                      {match.team_a?.name} v {match.team_b?.name}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground mb-4">
-                      {match.venue} • {match.total_overs} Overs
+                      {[match.venue, `${match.total_overs} overs`].filter(Boolean).join(", ")}
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -139,6 +141,7 @@ export default function Index() {
         )}
 
         {/* Recent/Scheduled */}
+        {(loading || matches.length === 0 || recentMatches.length > 0) && (
         <section>
           <h2 className="font-display text-2xl font-bold mb-4">Matches</h2>
           {loading ? (
@@ -158,13 +161,12 @@ export default function Index() {
                 <Card key={match.id} className="score-card">
                   <CardHeader className="pb-2">
                     <CardTitle className="font-display text-lg">
-                      {match.team_a?.short_name} vs {match.team_b?.short_name}
+                      {match.team_a?.name} v {match.team_b?.name}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground mb-3">
-                      {match.status === "completed" ? "Completed" : "Scheduled"}{" "}
-                      • {match.total_overs} Overs
+                      {match.status === "completed" ? "Finished" : "Not started"}, {match.total_overs} overs
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -188,6 +190,7 @@ export default function Index() {
             </div>
           )}
         </section>
+        )}
       </main>
     </div>
   );

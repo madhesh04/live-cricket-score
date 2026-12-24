@@ -2,136 +2,79 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
-
-@import url("https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap");
-
-@import url("https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap");
-
-@import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap");
-
 @layer base {
+  /* The app's own blue (Tide theme) on white and neutral greys. */
   :root {
-    /* Cricket broadcast dark theme */
+    --board: 243 75% 58%;
     --background: 0 0% 96%;
     --foreground: 0 0% 9%;
-
     --card: 0 0% 98%;
     --card-foreground: 0 0% 9%;
-
-    --popover: 0 0% 89%;
+    --popover: 0 0% 100%;
     --popover-foreground: 0 0% 9%;
-
-    /* Cricket green primary */
     --primary: 243 75% 58%;
     --primary-foreground: 225 100% 96%;
-
-    /* Dark secondary */
-    --secondary: 0 0% 32%;
-    --secondary-foreground: 0 0% 98%;
-
-    --muted: 0 0% 63%;
-    --muted-foreground: 0 0% 9%;
-
-    /* Gold accent for highlights */
-    --accent: 250 100% 97%;
-    --accent-foreground: 258 89% 66%;
-
-    --destructive: 0 72% 50%;
-    --destructive-foreground: 0 85% 97%;
-
-    /* Wicket red */
-    --wicket: 0 84% 50%;
+    --secondary: 232 55% 92%;
+    --secondary-foreground: 243 60% 30%;
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 36%;
+    --accent: 232 55% 92%;
+    --accent-foreground: 243 60% 30%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --wicket: 0 75% 46%;
     --wicket-foreground: 0 0% 100%;
-
-    /* Boundary colors */
-    --boundary-four: 200 98% 50%;
-    --boundary-six: 280 100% 60%;
-
-    /* Live indicator */
-    --live: 0 84% 60%;
-    --live-pulse: 0 84% 70%;
-
+    --boundary-four: 201 96% 32%;
+    --boundary-six: 278 70% 46%;
+    --live: 0 78% 48%;
+    --live-pulse: 0 78% 62%;
     --border: 0 0% 83%;
-    --input: 0 0% 83%;
+    --input: 0 0% 78%;
     --ring: 243 75% 58%;
-
-    --radius: 1.25rem;
-
-    /* Typography */
-    --font-display: 'Orbitron', monospace;
-    --font-body: 'Inter', sans-serif;
-
-    --sidebar-background: 222 47% 8%;
-    --sidebar-foreground: 0 0% 9%;
-    --sidebar-primary: 243 75% 58%;
-    --sidebar-primary-foreground: 225 100% 96%;
-    --sidebar-accent: 0 0% 32%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 83%;
-    --sidebar-ring: 243 75% 58%;
-    --chart-1: 234 89% 73%;
-    --chart-2: 255 91% 76%;
-    --chart-3: 270 95% 75%;
-    --chart-4: 238 83% 66%;
-    --chart-5: 0 0% 45%;
-    --sidebar: 0 0% 98%;
-    --font-sans: 'Lato', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
-    --font-serif: 'EB Garamond', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
-    --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-    --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
-    --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
-    --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
-    --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
-    --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
-    --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
-    --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
-    --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
-    --tracking-normal: 0em;
-    --spacing: 0.25rem;
+    --radius: 0.625rem;
+    --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --font-body: "Barlow", system-ui, sans-serif;
   }
+}
 
+@layer base {
   .dark {
-    --background: 0 0% 9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 14%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 25%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 234 89% 73%;
-    --primary-foreground: 243 47% 20%;
-    --secondary: 0 0% 45%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 45%;
-    --muted-foreground: 0 0% 98%;
-    --accent: 261 72% 22%;
-    --accent-foreground: 255 91% 76%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 85% 97%;
-    --border: 0 0% 32%;
-    --input: 0 0% 32%;
-    --ring: 234 89% 73%;
-    --chart-1: 229 93% 81%;
-    --chart-2: 252 94% 85%;
-    --chart-3: 269 97% 85%;
-    --chart-4: 234 89% 73%;
-    --chart-5: 0 0% 45%;
-    --sidebar: 0 0% 14%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 234 89% 73%;
-    --sidebar-primary-foreground: 243 47% 20%;
-    --sidebar-accent: 255 91% 76%;
-    --sidebar-accent-foreground: 261 72% 22%;
-    --sidebar-border: 0 0% 32%;
-    --sidebar-ring: 234 89% 73%;
-    --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
-    --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
-    --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
-    --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
-    --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
-    --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
-    --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
-    --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+    --background: 228 12% 8%;
+    --foreground: 0 0% 96%;
+    --card: 228 11% 13%;
+    --card-foreground: 0 0% 96%;
+    --popover: 228 11% 13%;
+    --popover-foreground: 0 0% 96%;
+    --secondary: 228 14% 22%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 228 10% 18%;
+    --muted-foreground: 228 8% 70%;
+    --accent: 228 14% 22%;
+    --accent-foreground: 0 0% 96%;
+    --border: 228 10% 24%;
+    --input: 228 10% 32%;
+    --boundary-four: 200 100% 65%;
+    --boundary-six: 280 100% 76%;
+    --live: 352 95% 68%;
+    color-scheme: dark;
+  }
+  .dark body { color-scheme: dark; }
+
+  /* With a background chosen, page shells let it through; cards stay solid. */
+  html:not([data-backdrop="plain"]) body {
+    background-color: hsl(var(--background));
+  }
+  html:not([data-backdrop="plain"]) .app-surface {
+    background: transparent;
+  }
+  html[data-backdrop="balls"] :is(.score-card, .score-card-tv):not(.scoreboard) {
+    background: hsl(var(--card) / 0.8);
+  }
+  html[data-backdrop="glow"] body {
+    background-image:
+      radial-gradient(60rem 40rem at 0% 0%, hsl(var(--primary) / 0.18), transparent 70%),
+      radial-gradient(50rem 40rem at 100% 100%, hsl(var(--primary) / 0.14), transparent 70%);
+    background-attachment: fixed;
   }
 }
 
@@ -143,6 +86,15 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    color-scheme: light;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   h1, h2, h3 {
@@ -154,19 +106,18 @@
   /* Score display typography */
   .score-display {
     font-family: var(--font-display);
-    @apply text-6xl md:text-8xl font-bold tracking-tight;
-    text-shadow: 0 0 40px hsl(var(--primary) / 0.3);
+    @apply text-7xl md:text-9xl font-bold leading-none tabular-nums;
   }
 
   .score-display-tv {
     font-family: var(--font-display);
-    @apply text-8xl md:text-[12rem] font-bold tracking-tight;
-    text-shadow: 0 0 60px hsl(var(--primary) / 0.4);
+    font-size: clamp(6rem, 26vh, 20rem);
+    @apply font-bold leading-none tabular-nums;
   }
 
   .overs-display {
     font-family: var(--font-display);
-    @apply text-2xl md:text-4xl font-semibold tracking-wide;
+    @apply text-2xl md:text-3xl font-semibold tabular-nums;
   }
 
   /* Live indicator pulse */
@@ -233,28 +184,29 @@
 
   /* Card hover effects */
   .score-card {
-    @apply bg-card border border-border rounded-lg p-6;
-    background: linear-gradient(
-      135deg,
-      hsl(var(--card)) 0%,
-      hsl(var(--card) / 0.8) 100%
-    );
-    box-shadow: 
-      0 4px 6px -1px hsl(var(--primary) / 0.1),
-      0 2px 4px -2px hsl(var(--primary) / 0.1),
-      inset 0 1px 0 hsl(var(--foreground) / 0.05);
+    @apply bg-card border border-border rounded-lg p-4 md:p-5 shadow-sm;
   }
 
   .score-card-tv {
-    @apply bg-card border-2 border-primary/20 rounded-xl p-8;
-    background: linear-gradient(
-      180deg,
-      hsl(var(--card)) 0%,
-      hsl(var(--background)) 100%
-    );
-    box-shadow: 
-      0 8px 32px hsl(var(--primary) / 0.15),
-      inset 0 1px 0 hsl(var(--foreground) / 0.1);
+    @apply bg-card border border-border rounded-lg p-4 xl:p-6;
+  }
+
+  /* The score itself: solid blue with white figures. Components inside follow these tokens. */
+  .scoreboard {
+    --background: 0 0% 8%;
+    --foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: var(--board);
+    --secondary: 0 0% 88%;
+    --secondary-foreground: 0 0% 8%;
+    --muted: 0 0% 0% / 0.25;
+    --muted-foreground: 0 0% 96%;
+    --border: 0 0% 100% / 0.4;
+    --boundary-four: 196 95% 76%;
+    --boundary-six: 285 100% 85%;
+    --live: 0 100% 86%;
+    background-color: hsl(var(--board));
+    color: hsl(var(--foreground));
   }
 
   /* Scoring buttons */
@@ -280,39 +232,27 @@
   /* Run rate badge */
   .run-rate-badge {
     font-family: var(--font-display);
-    @apply text-sm font-medium px-3 py-1 rounded-full;
-    background: linear-gradient(
-      135deg,
-      hsl(var(--primary) / 0.2) 0%,
-      hsl(var(--primary) / 0.1) 100%
-    );
-    border: 1px solid hsl(var(--primary) / 0.3);
+    @apply text-lg font-semibold px-3 py-0.5 rounded bg-muted tabular-nums;
   }
 
   /* Team logo container */
   .team-logo {
-    @apply w-16 h-16 rounded-full bg-secondary flex items-center justify-center;
-    box-shadow: 0 4px 12px hsl(var(--primary) / 0.2);
+    @apply w-16 h-16 rounded-md bg-secondary flex items-center justify-center;
   }
 
   /* TV mode specific */
   .tv-mode {
     @apply min-h-screen bg-background overflow-hidden;
-    background: radial-gradient(
-      ellipse at top,
-      hsl(var(--card)) 0%,
-      hsl(var(--background)) 50%
-    );
   }
 
   /* Gradient text */
   .gradient-text-primary {
-    @apply bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent;
+    @apply text-primary;
   }
 
   /* Admin panel styling */
   .admin-panel {
-    @apply bg-card/50 backdrop-blur-sm border border-border rounded-lg;
+    @apply bg-card border border-border rounded-lg;
   }
 }
 

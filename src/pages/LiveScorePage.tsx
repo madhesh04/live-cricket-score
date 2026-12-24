@@ -1,3 +1,4 @@
+import { AppearanceButton } from "@/components/AppearanceButton";
 import { useMatch } from "@/hooks/useMatch";
 import { useCelebrations } from "@/hooks/useCelebrations";
 import { useCrowdAudioSync } from "@/hooks/useCrowdAudioSync";
@@ -136,26 +137,15 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
         currentInnings={currentInnings === 2 ? 1 : currentInnings}
       />
 
-      <div className="min-h-screen bg-background">
+      <div className="app-surface min-h-screen bg-background">
         {/* Header */}
         <header className="border-b border-border bg-card/50 backdrop-blur sticky top-0 z-10">
           <div className="container py-4">
             <div className="flex items-center justify-between">
               <h1 className="font-display text-xl font-bold">
-                {teamA.short_name} vs {teamB.short_name}
+                {teamA.short_name} v {teamB.short_name}
               </h1>
-              {match.status === "live" && (
-                <div className="live-indicator">
-                  <span className="font-display font-bold text-live text-sm">
-                    LIVE
-                  </span>
-                </div>
-              )}
-              {match.status === "completed" && (
-                <span className="font-display font-bold text-muted-foreground text-sm">
-                  COMPLETED
-                </span>
-              )}
+              <AppearanceButton />
             </div>
           </div>
         </header>

@@ -267,17 +267,17 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
             </div>
             <div className="flex items-center gap-2">
               {match.result === 'tied' && (
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 text-lg px-4 py-2">
+                <Badge variant="secondary" className="bg-muted text-primary text-lg px-4 py-2">
                   <Equal className="w-4 h-4 mr-2" /> Match Tied
                 </Badge>
               )}
               {match.result === 'super_over' && winner && (
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 text-lg px-4 py-2">
+                <Badge variant="secondary" className="bg-muted text-primary text-lg px-4 py-2">
                   <Zap className="w-4 h-4 mr-2" /> {winner.short_name} Won (Super Over)
                 </Badge>
               )}
               {match.result === 'won' && winner && (
-                <Badge variant="default" className="bg-green-600 text-lg px-4 py-2">
+                <Badge variant="default" className="bg-primary text-primary-foreground text-lg px-4 py-2">
                   <Trophy className="w-4 h-4 mr-2" /> {winner.name} Won
                 </Badge>
               )}
@@ -381,7 +381,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                       <div className="text-center">
                         <p className="text-sm text-muted-foreground mb-1">2nd Innings</p>
                         <h3 className="font-display text-lg font-bold">{batting2Team?.short_name}</h3>
-                        <p className="text-4xl font-display font-bold text-accent mt-2">
+                        <p className="text-4xl font-display font-bold text-primary mt-2">
                           {innings2.totalRuns}/{innings2.wickets}
                         </p>
                         <p className="text-muted-foreground">

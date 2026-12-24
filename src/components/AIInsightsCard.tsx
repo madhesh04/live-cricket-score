@@ -110,7 +110,7 @@ export function AIInsightsCard({
     <div className={isTv ? 'score-card-tv p-8' : 'score-card p-6'}>
       <div className="flex items-center justify-between mb-6">
         <h3 className={`font-display font-semibold flex items-center gap-2 ${isTv ? 'text-2xl' : 'text-lg'}`}>
-          <Sparkles className={`text-accent ${isTv ? 'w-6 h-6' : 'w-5 h-5'}`} />
+          <Sparkles className={`text-primary ${isTv ? 'w-6 h-6' : 'w-5 h-5'}`} />
           AI Insights
         </h3>
         <Button
