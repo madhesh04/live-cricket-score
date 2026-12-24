@@ -142,8 +142,20 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
           <div className="container py-4">
             <div className="flex items-center justify-between">
               <h1 className="font-display text-xl font-bold">
-                {teamA.short_name} v {teamB.short_name}
+                {teamA.short_name} vs {teamB.short_name}
               </h1>
+              {match.status === "live" && (
+                <div className="live-indicator">
+                  <span className="font-display font-bold text-live text-sm">
+                    LIVE
+                  </span>
+                </div>
+              )}
+              {match.status === "completed" && (
+                <span className="font-display font-bold text-muted-foreground text-sm">
+                  COMPLETED
+                </span>
+              )}
             </div>
           </div>
         </header>

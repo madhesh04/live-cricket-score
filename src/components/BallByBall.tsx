@@ -11,10 +11,10 @@ function getBallDisplay(ball: BallEvent): { text: string; className: string } {
     return { text: 'W', className: 'bg-wicket text-wicket-foreground' };
   }
   if (ball.extras_type === 'wide') {
-    return { text: `${ball.extras_runs}Wd`, className: 'bg-primary text-primary-foreground' };
+    return { text: `${ball.extras_runs}Wd`, className: 'bg-amber-600 text-white' };
   }
   if (ball.extras_type === 'no_ball') {
-    return { text: `${ball.runs + ball.extras_runs}Nb`, className: 'bg-primary text-primary-foreground' };
+    return { text: `${ball.runs + ball.extras_runs}Nb`, className: 'bg-amber-600 text-white' };
   }
   if (ball.extras_type === 'bye') {
     return { text: `${ball.extras_runs}B`, className: 'bg-muted text-muted-foreground' };
@@ -23,30 +23,15 @@ function getBallDisplay(ball: BallEvent): { text: string; className: string } {
     return { text: `${ball.extras_runs}Lb`, className: 'bg-muted text-muted-foreground' };
   }
   if (ball.is_boundary_six) {
-    return { text: '6', className: 'bg-boundary-six text-background' };
+    return { text: '6', className: 'bg-boundary-six text-white' };
   }
   if (ball.is_boundary_four) {
-    return { text: '4', className: 'bg-boundary-four text-background' };
+    return { text: '4', className: 'bg-boundary-four text-white' };
   }
   if (ball.runs === 0) {
     return { text: '•', className: 'bg-muted text-muted-foreground' };
   }
-  return { text: String(ball.runs), className: 'bg-secondary text-secondary-foreground' };
-}
-
-export function BallChip({ ball, className }: { ball: BallEvent; className?: string }) {
-  const display = getBallDisplay(ball);
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded px-1 font-display font-bold',
-        display.className,
-        className,
-      )}
-    >
-      {display.text}
-    </span>
-  );
+  return { text: String(ball.runs), className: 'bg-primary text-primary-foreground' };
 }
 
 export function BallByBall({ balls, variant = 'default' }: BallByBallProps) {
@@ -90,13 +75,21 @@ export function BallByBall({ balls, variant = 'default' }: BallByBallProps) {
                 Over {over + 1}
               </div>
               <div className="flex gap-2 flex-wrap">
-                {overBalls.map((ball) => (
-                  <BallChip
-                    key={ball.id}
-                    ball={ball}
-                    className={isTv ? 'h-14 min-w-14 text-2xl' : 'h-10 min-w-10 text-base'}
-                  />
-                ))}
+                {overBalls.map((ball) => {
+                  const { text, className } = getBallDisplay(ball);
+                  return (
+                    <div
+                      key={ball.id}
+                      className={cn(
+                        'flex items-center justify-center rounded-full font-display font-bold',
+                        className,
+                        isTv ? 'w-14 h-14 text-xl' : 'w-10 h-10 text-sm'
+                      )}
+                    >
+                      {text}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}

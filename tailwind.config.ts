@@ -8,16 +8,54 @@ export default {
   theme: {
   	container: {
   		center: true,
-  		padding: '1rem',
+  		padding: '2rem',
   		screens: {
   			'2xl': '1400px'
   		}
   	},
   	extend: {
   		fontFamily: {
-  			display: ['Barlow Condensed', 'Arial Narrow', 'sans-serif'],
-  			body: ['Barlow', 'system-ui', 'sans-serif'],
-  			sans: ['Barlow', 'system-ui', 'sans-serif'],
+  			display: [
+  				'Orbitron',
+  				'monospace'
+  			],
+  			body: [
+  				'Inter',
+  				'sans-serif'
+  			],
+  			sans: [
+  				'Lato',
+  				'ui-sans-serif',
+  				'system-ui',
+  				'-apple-system',
+  				'BlinkMacSystemFont',
+  				'Segoe UI',
+  				'Roboto',
+  				'Helvetica Neue',
+  				'Arial',
+  				'Noto Sans',
+  				'sans-serif'
+  			],
+  			serif: [
+  				'EB Garamond',
+  				'ui-serif',
+  				'Georgia',
+  				'Cambria',
+  				'Times New Roman',
+  				'Times',
+  				'serif'
+  			],
+  			mono: [
+  				'Fira Code',
+  				'ui-monospace',
+  				'SFMono-Regular',
+  				'Menlo',
+  				'Monaco',
+  				'Consolas',
+  				'Liberation Mono',
+  				'Courier New',
+  				'monospace'
+  			]
   		},
   		colors: {
   			border: 'hsl(var(--border))',

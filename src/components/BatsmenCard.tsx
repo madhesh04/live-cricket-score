@@ -14,8 +14,8 @@ export function BatsmenCard({ batsmen, currentStriker, variant = 'default' }: Ba
 
   return (
     <div className={isTv ? 'score-card-tv' : 'score-card'}>
-      <h3 className={`font-display font-semibold mb-2 ${isTv ? 'text-2xl' : 'text-lg'}`}>
-        Batting
+      <h3 className={`font-display font-semibold mb-4 ${isTv ? 'text-2xl' : 'text-lg'}`}>
+        Batsmen
       </h3>
 
       {activeBatsmen.length === 0 ? (
@@ -25,10 +25,10 @@ export function BatsmenCard({ batsmen, currentStriker, variant = 'default' }: Ba
           {activeBatsmen.map((batsman) => (
             <div
               key={batsman.player_id}
-              className={`flex items-center justify-between p-2.5 rounded-md ${
+              className={`flex items-center justify-between p-3 rounded-lg ${
                 currentStriker === batsman.player_id 
-                  ? 'bg-muted border border-primary' 
-                  : 'bg-muted'
+                  ? 'bg-primary/10 border border-primary/30' 
+                  : 'bg-muted/50'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -40,13 +40,13 @@ export function BatsmenCard({ batsmen, currentStriker, variant = 'default' }: Ba
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-4">
+              <div className="flex items-center gap-6">
                 <div className="text-center">
                   <div className={`font-display font-bold ${isTv ? 'text-3xl' : 'text-xl'}`}>
                     {batsman.runs}
                   </div>
                   <div className={`text-muted-foreground ${isTv ? 'text-sm' : 'text-xs'}`}>
-                    {batsman.balls_faced} {batsman.balls_faced === 1 ? 'ball' : 'balls'}
+                    {batsman.balls_faced} balls
                   </div>
                 </div>
 

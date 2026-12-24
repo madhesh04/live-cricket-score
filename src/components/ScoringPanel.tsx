@@ -8,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,14 +28,14 @@ import type {
   WicketType,
   BallEvent,
   InningsSummary,
-  BatsmanStats,
-  BowlerStats,
 } from "@/types/cricket";
 import {
   Undo2,
   Check,
   Flag,
   RotateCcw,
+  Circle,
+  Zap,
   Trophy,
   Equal,
   Eye,
@@ -71,8 +73,8 @@ interface ScoringPanelProps {
   onBallRecorded: () => void | Promise<boolean | void>;
   innings1Summary?: InningsSummary;
   innings2Summary?: InningsSummary;
-  batsmanStats: BatsmanStats[];
-  bowlerStats: BowlerStats[];
+  teamAName?: string;
+  teamBName?: string;
 }
 
 const EXTRAS_OPTIONS: { value: ExtrasType; label: string }[] = [
@@ -107,13 +109,16 @@ export function ScoringPanel({
   onBallRecorded,
   innings1Summary,
   innings2Summary,
-  batsmanStats,
-  bowlerStats,
+  teamAName,
+  teamBName,
 }: ScoringPanelProps) {
   const [strikerId, setStrikerId] = useState<string>("");
   const [nonStrikerId, setNonStrikerId] = useState<string>("");
   const [bowlerId, setBowlerId] = useState<string>("");
   const [runs, setRuns] = useState(0);
+  const [isBoundaryFour, setIsBoundaryFour] = useState(false);
+  const [isBoundarySix, setIsBoundarySix] = useState(false);
+  const [isDotBall, setIsDotBall] = useState(false);
   const [extrasType, setExtrasType] = useState<ExtrasType>("none");
   const [extrasRuns, setExtrasRuns] = useState(0);
   const [isWicket, setIsWicket] = useState(false);
@@ -136,19 +141,6 @@ export function ScoringPanel({
 
   const isCrowdPlaying = !!match.crowd_audio_enabled;
   const isLegalDelivery = extrasType !== "wide" && extrasType !== "no_ball";
-  const offTheBat = extrasType === "none" || extrasType === "no_ball";
-  // Wides, byes and leg byes never carry runs off the bat.
-  const chooseExtras = (type: ExtrasType) => {
-    setExtrasType(type);
-    setExtrasRuns(type === "none" ? 0 : 1);
-    if (type !== "none" && type !== "no_ball") setRuns(0);
-  };
-
-  const [editingPlayers, setEditingPlayers] = useState(false);
-  const [showControls, setShowControls] = useState(false);
-  const nameOf = (id: string) => players.find((p) => p.id === id)?.name;
-  const figures = (id: string) => batsmanStats.find((b) => b.player_id === id);
-  const bowling = bowlerStats.find((b) => b.player_id === bowlerId);
 
   const lastAppliedBallIdRef = useRef<string | null>(null);
   // Set by Undo, so the refresh that follows keeps the restored players.
@@ -193,8 +185,43 @@ export function ScoringPanel({
     // (or scorer chooses for the first ball)
   }, [match.id, currentInnings]);
 
+  // Auto-set runs based on quick buttons
+  useEffect(() => {
+    if (isBoundaryFour) {
+      setRuns(4);
+      setIsBoundarySix(false);
+      setIsDotBall(false);
+    }
+  }, [isBoundaryFour]);
+
+  useEffect(() => {
+    if (isBoundarySix) {
+      setRuns(6);
+      setIsBoundaryFour(false);
+      setIsDotBall(false);
+    }
+  }, [isBoundarySix]);
+
+  useEffect(() => {
+    if (isDotBall) {
+      setRuns(0);
+      setIsBoundaryFour(false);
+      setIsBoundarySix(false);
+    }
+  }, [isDotBall]);
+
+  // Reset boundary flags when runs change manually
+  useEffect(() => {
+    if (runs !== 4) setIsBoundaryFour(false);
+    if (runs !== 6) setIsBoundarySix(false);
+    if (runs !== 0) setIsDotBall(false);
+  }, [runs]);
+
   const resetBallState = useCallback(() => {
     setRuns(0);
+    setIsBoundaryFour(false);
+    setIsBoundarySix(false);
+    setIsDotBall(false);
     setExtrasType("none");
     setExtrasRuns(0);
     setIsWicket(false);
@@ -268,14 +295,15 @@ export function ScoringPanel({
       wicket_type: isWicket ? wicketType : "none",
       wicket_player_id: isWicket ? wicketPlayerId : null,
       is_legal_delivery: isLegalDelivery,
-      is_boundary_four: runs === 4 && offTheBat,
-      is_boundary_six: runs === 6 && offTheBat,
+      is_boundary_four: isBoundaryFour || (runs === 4 && extrasType === "none"),
+      is_boundary_six: isBoundarySix || (runs === 6 && extrasType === "none"),
     };
 
-    let message = "Ball saved";
-    if (isWicket) message = "Wicket saved";
-    else if (runs === 4 && offTheBat) message = "Four saved";
-    else if (runs === 6 && offTheBat) message = "Six saved";
+    let message = `${runs} run(s) recorded`;
+    if (isDotBall) message = "DOT BALL! 🔴";
+    else if (isBoundaryFour) message = "FOUR! 🟢";
+    else if (isBoundarySix) message = "SIX! 🟣";
+    else if (isWicket) message = "WICKET! 🏏";
 
     await withSaveLock(async () => {
       const { error } = await supabase.from("ball_events").insert(ballEvent);
@@ -540,225 +568,30 @@ export function ScoringPanel({
     }
   };
 
-  const playerChip = (
-    testId: string,
-    role: string,
-    id: string,
-    detail: string,
-    onStrike = false,
-  ) => (
-    <div
-      data-testid={testId}
-      className={cn(
-        "min-w-0 rounded-md border p-2",
-        onStrike ? "border-primary" : "border-border",
-        !id && "border-dashed border-destructive",
-      )}
-    >
-      <div className="text-xs text-muted-foreground">{role}</div>
-      <div className="truncate font-semibold">{nameOf(id) ?? "Choose"}</div>
-      <div className="font-display text-lg leading-tight tabular-nums">{detail}</div>
-    </div>
-  );
-
-  const batterDetail = (id: string) => {
-    const f = figures(id);
-    return id ? `${f?.runs ?? 0} (${f?.balls_faced ?? 0})` : "\u00a0";
-  };
-
-  const playerSelect = (
-    label: string,
-    value: string,
-    onChange: (id: string) => void,
-    options: Player[],
-  ) => (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className={cn(!value && "border-destructive")}>
-        <SelectValue placeholder={label} />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((p) => (
-          <SelectItem key={p.id} value={p.id}>
-            {p.name} {p.jersey_number ? `#${p.jersey_number}` : ""}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
-        {playerChip("striker", "Striker", strikerId, batterDetail(strikerId), true)}
-        {playerChip("non-striker", "Non-striker", nonStrikerId, batterDetail(nonStrikerId))}
-        {playerChip(
-          "bowler",
-          "Bowler",
-          bowlerId,
-          bowlerId
-            ? `${bowling?.wickets ?? 0}-${bowling?.runs_conceded ?? 0}`
-            : "\u00a0",
-        )}
-      </div>
-
-      <div className="flex justify-between">
-        <Button variant="ghost" size="sm" onClick={swapBatsmen} disabled={!strikerId || !nonStrikerId}>
-          <RotateCcw className="mr-1 h-4 w-4" />
-          Swap strike
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setEditingPlayers((v) => !v)}>
-          {editingPlayers ? "Done" : "Change players"}
-        </Button>
-      </div>
-
-      <div className="grid gap-2 empty:hidden">
-        {(editingPlayers || !strikerId) &&
-          playerSelect("Select striker", strikerId, setStrikerId,
-            availableBattingPlayers.filter((p) => p.id !== nonStrikerId))}
-        {(editingPlayers || !nonStrikerId) &&
-          playerSelect("Select non-striker", nonStrikerId, setNonStrikerId,
-            availableBattingPlayers.filter((p) => p.id !== strikerId))}
-        {(editingPlayers || !bowlerId) &&
-          playerSelect("Select bowler", bowlerId, setBowlerId, bowlingPlayers)}
-      </div>
-
-      <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Runs off the bat">
-        {[0, 1, 2, 3, 4, 5, 6].map((r) => (
-          <Button
-            key={r}
-            variant={runs === r ? "default" : "secondary"}
-            aria-pressed={runs === r}
-            disabled={!offTheBat && r !== 0}
-            className="h-14 px-0 font-display text-2xl"
-            onClick={() => setRuns(r)}
+    <div className="admin-panel p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-5 md:space-y-6">
+      {/* Header with Over Info */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+        <h2 className="font-display text-xl sm:text-2xl font-bold">
+          Scoring Panel
+        </h2>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Badge
+            variant="outline"
+            className="font-display text-sm sm:text-base px-2 sm:px-4 py-1 sm:py-2"
           >
-            {r}
-          </Button>
-        ))}
+            Over {currentOver + 1}.{ballsInOver % 6} / {match.total_overs}
+          </Badge>
+        </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Extras">
-        {EXTRAS_OPTIONS.map((e) => (
-          <Button
-            key={e.value}
-            variant={extrasType === e.value ? "default" : "outline"}
-            aria-pressed={extrasType === e.value}
-            className="h-10 px-0 text-sm"
-            onClick={() => chooseExtras(e.value)}
-          >
-            {e.label}
-          </Button>
-        ))}
-      </div>
-
-      {extrasType !== "none" && (
-        <div className="flex items-center gap-1.5" role="group" aria-label="Extra runs">
-          <span className="mr-auto text-sm text-muted-foreground">
-            {isLegalDelivery ? "Runs" : "Extra runs, with the penalty"}
-          </span>
-          {[1, 2, 3, 4, 5].map((r) => (
-            <Button
-              key={r}
-              variant={extrasRuns === r ? "default" : "secondary"}
-              aria-pressed={extrasRuns === r}
-              aria-label={`${r} extra`}
-              className="h-10 w-10 px-0 font-display text-xl"
-              onClick={() => setExtrasRuns(r)}
-            >
-              {r}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      <Button
-        variant={isWicket ? "destructive" : "outline"}
-        aria-pressed={isWicket}
-        className="h-11 w-full font-display text-xl"
-        onClick={() => setIsWicket(!isWicket)}
-      >
-        Wicket
-      </Button>
-
-      {isWicket && (
-        <div className="grid grid-cols-2 gap-2">
-          <Select
-            value={wicketType === "none" ? "" : wicketType}
-            onValueChange={(v) => setWicketType(v as WicketType)}
-          >
-            <SelectTrigger aria-label="How out">
-              <SelectValue placeholder="How out?" />
-            </SelectTrigger>
-            <SelectContent>
-              {WICKET_OPTIONS.filter((w) => w.value !== "none").map((w) => (
-                <SelectItem key={w.value} value={w.value}>
-                  {w.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={wicketPlayerId} onValueChange={setWicketPlayerId}>
-            <SelectTrigger aria-label="Who is out">
-              <SelectValue placeholder="Who is out?" />
-            </SelectTrigger>
-            <SelectContent>
-              {[strikerId, nonStrikerId].filter(Boolean).map((id) => (
-                <SelectItem key={id} value={id}>
-                  {nameOf(id)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      {needsReload && (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-md border border-destructive p-3 text-sm">
-          <span>Saved, but the score could not be reloaded.</span>
-          <Button variant="outline" size="sm" onClick={() => withSaveLock(reload)}>
-            Reload match
-          </Button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-[1fr_auto] gap-2">
-        <Button
-          className="h-14 font-display text-2xl"
-          onClick={handleSubmitBall}
-          disabled={
-            busy ||
-            match.status !== "live" ||
-            !strikerId ||
-            !nonStrikerId ||
-            !bowlerId
-          }
-        >
-          <Check className="mr-2 h-5 w-5" />
-          {saving ? "Saving..." : "Save ball"}
-        </Button>
-        <Button
-          variant="secondary"
-          className="h-14 font-display text-xl"
-          onClick={handleUndoLastBall}
-          disabled={busy || !undoBall}
-        >
-          <Undo2 className="mr-1 h-5 w-5" />
-          Undo
-        </Button>
-      </div>
-
-      <Button
-        variant="ghost"
-        className="w-full"
-        aria-expanded={showControls}
-        onClick={() => setShowControls((v) => !v)}
-      >
-        {showControls ? "Hide match controls" : "Match controls"}
-      </Button>
-
-      {showControls && (
-        <div className="space-y-4 rounded-md bg-card p-3">
-          <div className="flex flex-wrap gap-4">
+      {/* Admin Controls for Live View */}
+      <Card className="bg-muted/30 border-border">
+        <CardContent className="p-3 sm:p-4 md:py-4 space-y-3 sm:space-y-4">
+          <h3 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+            Live View Controls
+          </h3>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4">
             {/* Summary Toggle */}
             <div className="flex items-center gap-2 sm:gap-3">
               <Switch
@@ -783,7 +616,7 @@ export function ScoringPanel({
               />
               <label className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
                 {match.is_break_active ? (
-                  <Pause className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
+                  <Pause className="w-3 h-3 sm:w-4 sm:h-4 text-amber-500" />
                 ) : (
                   <Play className="w-3 h-3 sm:w-4 sm:h-4" />
                 )}
@@ -845,19 +678,403 @@ export function ScoringPanel({
               </span>
             </Button>
           </div>
-          <Button variant="outline" className="w-full" onClick={handleEndInnings} disabled={busy}>
-            <Flag className="mr-2 h-4 w-4" />
-            {currentInnings === 1 ? "End innings" : "End match"}
+        </CardContent>
+      </Card>
+
+      {/* Current Ball Info Card */}
+      <Card className="bg-primary/5 border-primary/20">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex items-center justify-between text-xs sm:text-sm">
+            <span className="text-muted-foreground">Next Ball:</span>
+            <span className="font-display font-bold text-base sm:text-lg">
+              {currentOver}.{(ballsInOver % 6) + 1}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Player Selection - Required for EVERY ball */}
+      <div className="space-y-3 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+          <h3 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+            Select Players for This Ball
+          </h3>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={swapBatsmen}
+            disabled={!strikerId || !nonStrikerId}
+            className="text-primary text-xs sm:text-sm"
+          >
+            <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+            Swap Batsmen
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:gap-4">
+          {/* Striker */}
+          <div className="space-y-2">
+            <label className="text-xs sm:text-sm font-medium flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
+              Striker (On Strike) *
+            </label>
+            <Select value={strikerId} onValueChange={setStrikerId}>
+              <SelectTrigger
+                className={cn(
+                  "text-xs sm:text-sm",
+                  !strikerId && "border-destructive",
+                )}
+              >
+                <SelectValue placeholder="Select striker" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                {availableBattingPlayers
+                  .filter((p) => p.id !== nonStrikerId)
+                  .map((p) => (
+                    <SelectItem
+                      key={p.id}
+                      value={p.id}
+                      className="text-xs sm:text-sm"
+                    >
+                      {p.name} {p.jersey_number ? `#${p.jersey_number}` : ""}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Non-Striker */}
+          <div className="space-y-2">
+            <label className="text-xs sm:text-sm font-medium flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-muted-foreground flex-shrink-0" />
+              Non-Striker *
+            </label>
+            <Select value={nonStrikerId} onValueChange={setNonStrikerId}>
+              <SelectTrigger
+                className={cn(
+                  "text-xs sm:text-sm",
+                  !nonStrikerId && "border-destructive",
+                )}
+              >
+                <SelectValue placeholder="Select non-striker" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                {availableBattingPlayers
+                  .filter((p) => p.id !== strikerId)
+                  .map((p) => (
+                    <SelectItem
+                      key={p.id}
+                      value={p.id}
+                      className="text-xs sm:text-sm"
+                    >
+                      {p.name} {p.jersey_number ? `#${p.jersey_number}` : ""}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Bowler */}
+          <div className="space-y-2">
+            <label className="text-xs sm:text-sm font-medium flex items-center gap-2">
+              <Zap className="w-3 h-3 text-amber-500 flex-shrink-0" />
+              Bowler *
+            </label>
+            <Select value={bowlerId} onValueChange={setBowlerId}>
+              <SelectTrigger
+                className={cn(
+                  "text-xs sm:text-sm",
+                  !bowlerId && "border-destructive",
+                )}
+              >
+                <SelectValue placeholder="Select bowler" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                {bowlingPlayers.map((p) => (
+                  <SelectItem
+                    key={p.id}
+                    value={p.id}
+                    className="text-xs sm:text-sm"
+                  >
+                    {p.name} {p.jersey_number ? `#${p.jersey_number}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions - Boundary, Six, Dot Ball */}
+      <div className="space-y-2 sm:space-y-3">
+        <h3 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+          Quick Actions
+        </h3>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <Button
+            variant={isDotBall ? "default" : "outline"}
+            size="lg"
+            className={cn(
+              "h-14 sm:h-16 flex flex-col gap-0.5 sm:gap-1",
+              isDotBall && "bg-slate-600 hover:bg-slate-700 border-slate-500",
+            )}
+            onClick={() => setIsDotBall(!isDotBall)}
+          >
+            <Circle className="w-4 sm:w-5 h-4 sm:h-5" />
+            <span className="text-xs">Dot Ball</span>
+          </Button>
+
+          <Button
+            variant={isBoundaryFour ? "default" : "outline"}
+            size="lg"
+            className={cn(
+              "h-14 sm:h-16 flex flex-col gap-0.5 sm:gap-1",
+              isBoundaryFour &&
+                "bg-boundary-four hover:bg-boundary-four/90 border-boundary-four",
+            )}
+            onClick={() => setIsBoundaryFour(!isBoundaryFour)}
+          >
+            <span className="font-display text-lg sm:text-xl font-bold">4</span>
+            <span className="text-xs">Boundary</span>
+          </Button>
+
+          <Button
+            variant={isBoundarySix ? "default" : "outline"}
+            size="lg"
+            className={cn(
+              "h-14 sm:h-16 flex flex-col gap-0.5 sm:gap-1",
+              isBoundarySix &&
+                "bg-boundary-six hover:bg-boundary-six/90 border-boundary-six",
+            )}
+            onClick={() => setIsBoundarySix(!isBoundarySix)}
+          >
+            <span className="font-display text-lg sm:text-xl font-bold">6</span>
+            <span className="text-xs">Sixer</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Runs Selection */}
+      <div className="space-y-2 sm:space-y-3">
+        <h3 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+          Runs Scored
+        </h3>
+        <div className="flex gap-1.5 sm:gap-2 flex-wrap">
+          {[0, 1, 2, 3, 4, 5, 6].map((r) => (
+            <Button
+              key={r}
+              variant={runs === r ? "default" : "secondary"}
+              size="lg"
+              className={cn(
+                "w-10 sm:w-12 h-10 sm:h-12 text-base sm:text-lg font-display",
+                runs === r &&
+                  r === 4 &&
+                  "bg-boundary-four hover:bg-boundary-four/90",
+                runs === r &&
+                  r === 6 &&
+                  "bg-boundary-six hover:bg-boundary-six/90",
+                runs === r && r === 0 && "bg-slate-600 hover:bg-slate-700",
+              )}
+              onClick={() => setRuns(r)}
+            >
+              {r}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Extras */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+        <div className="space-y-2">
+          <h3 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+            Extras
+          </h3>
+          <Select
+            value={extrasType}
+            onValueChange={(v) => setExtrasType(v as ExtrasType)}
+          >
+            <SelectTrigger className="text-xs sm:text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-popover">
+              {EXTRAS_OPTIONS.map((e) => (
+                <SelectItem
+                  key={e.value}
+                  value={e.value}
+                  className="text-xs sm:text-sm"
+                >
+                  {e.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {extrasType !== "none" && (
+          <div className="space-y-2">
+            <h3 className="font-medium text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">
+              Extra Runs
+            </h3>
+            <div className="flex gap-1.5 sm:gap-2">
+              {[1, 2, 3, 4, 5].map((r) => (
+                <Button
+                  key={r}
+                  variant={extrasRuns === r ? "default" : "secondary"}
+                  size="sm"
+                  className="w-8 sm:w-10 h-8 sm:h-10 text-xs sm:text-sm"
+                  onClick={() => setExtrasRuns(r)}
+                >
+                  {r}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Wicket */}
+      <div className="space-y-3 sm:space-y-4">
+        <Button
+          variant={isWicket ? "destructive" : "outline"}
+          size="lg"
+          className="w-full h-12 sm:h-14 text-base sm:text-lg"
+          onClick={() => setIsWicket(!isWicket)}
+        >
+          {isWicket ? "🏏 WICKET!" : "Wicket?"}
+        </Button>
+
+        {isWicket && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 bg-destructive/10 rounded-lg border border-destructive/30">
+            <div className="space-y-2">
+              <label className="text-xs sm:text-sm font-medium">
+                Wicket Type
+              </label>
+              <Select
+                value={wicketType}
+                onValueChange={(v) => setWicketType(v as WicketType)}
+              >
+                <SelectTrigger className="text-xs sm:text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover">
+                  {WICKET_OPTIONS.filter((w) => w.value !== "none").map((w) => (
+                    <SelectItem
+                      key={w.value}
+                      value={w.value}
+                      className="text-xs sm:text-sm"
+                    >
+                      {w.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs sm:text-sm font-medium">
+                Dismissed Batsman
+              </label>
+              <Select value={wicketPlayerId} onValueChange={setWicketPlayerId}>
+                <SelectTrigger className="text-xs sm:text-sm">
+                  <SelectValue placeholder="Who is out?" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover">
+                  {strikerId && (
+                    <SelectItem
+                      value={strikerId}
+                      className="text-xs sm:text-sm"
+                    >
+                      {battingPlayers.find((p) => p.id === strikerId)?.name ||
+                        "Striker"}
+                    </SelectItem>
+                  )}
+                  {nonStrikerId && (
+                    <SelectItem
+                      value={nonStrikerId}
+                      className="text-xs sm:text-sm"
+                    >
+                      {battingPlayers.find((p) => p.id === nonStrikerId)
+                        ?.name || "Non-Striker"}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {needsReload && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive p-3 text-sm">
+          <span>Saved, but the score could not be reloaded.</span>
+          <Button variant="outline" size="sm" onClick={() => withSaveLock(reload)}>
+            Reload match
           </Button>
         </div>
       )}
+
+      {/* Submit Actions */}
+      <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t border-border">
+        <Button
+          size="lg"
+          className="flex-1 h-11 sm:h-14 text-sm sm:text-lg"
+          onClick={handleSubmitBall}
+          disabled={
+            busy ||
+            match.status !== "live" ||
+            !strikerId ||
+            !nonStrikerId ||
+            !bowlerId
+          }
+        >
+          <Check className="w-4 sm:w-5 h-4 sm:h-5 mr-1 sm:mr-2" />
+          {saving ? "Saving..." : "Submit Ball"}
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="lg"
+          className="h-11 sm:h-14 text-sm sm:text-base"
+          onClick={handleUndoLastBall}
+          disabled={busy || !undoBall}
+        >
+          <Undo2 className="w-4 sm:w-5 h-4 sm:h-5 mr-1 sm:mr-2" />
+          Undo
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="lg"
+          className="h-11 sm:h-14 text-sm sm:text-base"
+          onClick={handleEndInnings}
+          disabled={busy}
+        >
+          <Flag className="w-4 sm:w-5 h-4 sm:h-5 mr-1 sm:mr-2" />
+          {currentInnings === 1 ? "End Innings" : "End Match"}
+        </Button>
+      </div>
+
+      {/* Status Info */}
+      {!isLegalDelivery && (
+        <div className="text-xs sm:text-sm text-amber-500 bg-amber-500/10 p-2 sm:p-3 rounded-lg">
+          ⚠️ {extrasType === "wide" ? "Wide" : "No Ball"} - This delivery won't
+          count towards the over
+        </div>
+      )}
+
+      {/* Auto-rotation info */}
+      <div className="text-xs text-muted-foreground space-y-0.5">
+        <p>✓ Strike rotates automatically on odd runs</p>
+        <p>✓ Strike rotates automatically at end of over</p>
+        <p>✓ Dismissed batsman is cleared for new selection</p>
+      </div>
 
       {/* Tie Dialog */}
       <AlertDialog open={showTieDialog} onOpenChange={setShowTieDialog}>
         <AlertDialogContent className="mx-2">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Equal className="w-4 sm:w-5 h-4 sm:h-5 text-primary" />
+              <Equal className="w-4 sm:w-5 h-4 sm:h-5 text-amber-500" />
               Match Tied!
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2 text-xs sm:text-sm">
@@ -875,7 +1092,7 @@ export function ScoringPanel({
             <Button
               variant="outline"
               onClick={handleEndMatchAsTied}
-              className="text-sm"
+              className="border-amber-500 text-amber-600 hover:bg-amber-50 text-xs sm:text-sm"
             >
               <Equal className="w-3 sm:w-4 h-3 sm:h-4 mr-1 sm:mr-2" />
               End as Tied

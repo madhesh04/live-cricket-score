@@ -36,7 +36,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScoringPanel } from "@/components/ScoringPanel";
-import { ScoreStrip } from "@/components/ScoreStrip";
+import { LiveScoreCard } from "@/components/LiveScoreCard";
+import { BallByBall } from "@/components/BallByBall";
 import { MatchSummaryModal } from "@/components/MatchSummaryModal";
 import { TournamentCard } from "@/components/TournamentCard";
 import { PointsTable } from "@/components/PointsTable";
@@ -695,17 +696,17 @@ export default function AdminPage() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 sticky top-0 z-10">
-        <div className="container py-2 flex items-center justify-between">
+        <div className="container py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="font-display text-2xl font-bold">Manage matches</h1>
+            <h1 className="font-display text-2xl font-bold">Admin Panel</h1>
           </div>
         </div>
       </header>
 
-      <main className="container py-3 md:py-6">
+      <main className="container py-6">
         {/* Active Scoring Session */}
         {activeMatch && (
           <ActiveScoringSession
@@ -826,7 +827,7 @@ export default function AdminPage() {
 
         {!activeMatch && !activeTournament && (
           <Tabs defaultValue="matches" className="space-y-6">
-            <TabsList className="flex h-auto w-full max-w-2xl justify-start gap-1 overflow-x-auto [&>*]:flex-1">
+            <TabsList className="grid w-full max-w-2xl grid-cols-5">
               <TabsTrigger value="matches">Matches</TabsTrigger>
               <TabsTrigger value="tournaments">Tournaments</TabsTrigger>
               <TabsTrigger value="teams">Teams</TabsTrigger>
@@ -958,7 +959,7 @@ export default function AdminPage() {
                     return (
                       <Card key={match.id} className="score-card">
                         <CardContent className="pt-4">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center justify-between">
                             <div>
                               <h3 className="font-display font-bold">
                                 {teamA?.short_name} vs {teamB?.short_name}
@@ -1045,7 +1046,7 @@ export default function AdminPage() {
               {superOverMatches.length > 0 && (
                 <div className="space-y-4">
                   <h2 className="font-display text-xl font-bold flex items-center gap-2">
-                    <Zap className="w-5 h-5 text-primary" />
+                    <Zap className="w-5 h-5 text-amber-500" />
                     Super Over In Progress
                   </h2>
                   {superOverMatches.map((match) => {
@@ -1054,17 +1055,17 @@ export default function AdminPage() {
                     return (
                       <Card
                         key={match.id}
-                        className="score-card border-primary"
+                        className="score-card border-amber-500/50"
                       >
                         <CardContent className="pt-4">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                              <Zap className="w-5 h-5 text-primary" />
+                              <Zap className="w-5 h-5 text-amber-500" />
                               <div>
                                 <h3 className="font-display font-bold">
                                   {teamA?.short_name} vs {teamB?.short_name}
                                 </h3>
-                                <p className="text-sm text-primary">
+                                <p className="text-sm text-amber-600">
                                   Super Over
                                 </p>
                               </div>
@@ -1102,7 +1103,7 @@ export default function AdminPage() {
                         onClick={() => setSelectedHistoryMatch(match)}
                       >
                         <CardContent className="pt-4">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
                               <div>
                                 <h3 className="font-display font-bold">
@@ -1110,19 +1111,19 @@ export default function AdminPage() {
                                 </h3>
                                 <div className="flex items-center gap-2 mt-1">
                                   {match.result === "tied" && (
-                                    <span className="inline-flex items-center gap-1 text-sm text-primary bg-muted px-2 py-0.5 rounded-full">
+                                    <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
                                       <Equal className="w-3 h-3" />
                                       Match Tied
                                     </span>
                                   )}
                                   {match.result === "super_over" && (
-                                    <span className="inline-flex items-center gap-1 text-sm text-primary bg-muted px-2 py-0.5 rounded-full">
+                                    <span className="inline-flex items-center gap-1 text-sm text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
                                       <Zap className="w-3 h-3" />
                                       Decided by Super Over
                                     </span>
                                   )}
                                   {match.result === "won" && winner && (
-                                    <span className="inline-flex items-center gap-1 text-sm text-foreground bg-secondary px-2 py-0.5 rounded-full">
+                                    <span className="inline-flex items-center gap-1 text-sm text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
                                       <Trophy className="w-3 h-3" />
                                       {winner.short_name} Won
                                     </span>
@@ -1445,7 +1446,7 @@ export default function AdminPage() {
                 0 && (
                 <div className="space-y-4">
                   <h2 className="font-display text-xl font-bold flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-primary" />
+                    <Trophy className="w-5 h-5 text-amber-500" />
                     Completed Tournaments
                   </h2>
                   <div className="grid gap-4 md:grid-cols-2">
@@ -1818,8 +1819,6 @@ function ActiveScoringSession({
     getInningsSummary,
     getRecentBalls,
     getRunRate,
-    getBatsmanStats,
-    getBowlerStats,
   } = useMatch(matchId);
 
   // Sync crowd audio playback with all viewers
@@ -1882,28 +1881,31 @@ function ActiveScoringSession({
     ),
   );
 
-  const battingTeam = battingTeamId === teamA.id ? teamA : teamB;
-
   return (
-    <div className="mx-auto max-w-xl space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="truncate font-display text-xl font-semibold">
-          {teamA.short_name} v {teamB.short_name}
-          {match.status === "completed" && ", finished"}
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-2xl font-bold flex items-center gap-2">
+          <span className="w-3 h-3 rounded-full bg-live animate-pulse" />
+          Live Scoring: {teamA.short_name} vs {teamB.short_name}
         </h2>
-        <Button variant="secondary" size="sm" onClick={onClose}>
-          Exit scoring
+        <Button variant="secondary" onClick={onClose}>
+          Exit Scoring
         </Button>
       </div>
 
-        <ScoreStrip
-          match={match}
-          battingTeam={battingTeam.name}
-          summary={currentSummary}
-          firstInnings={match.current_innings === 2 ? innings1Summary : undefined}
-          runRate={getRunRate(match.current_innings)}
-          balls={recentBalls}
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Live Score Display */}
+        <div className="space-y-4">
+          <LiveScoreCard
+            match={match}
+            teamA={teamA}
+            teamB={teamB}
+            innings1Summary={innings1Summary}
+            innings2Summary={innings2Summary}
+            runRate={getRunRate(match.current_innings)}
+          />
+          <BallByBall balls={recentBalls} />
+        </div>
 
         {/* Scoring Panel */}
         <ScoringPanel
@@ -1919,13 +1921,14 @@ function ActiveScoringSession({
           undoBall={undoBall}
           innings1Summary={innings1Summary}
           innings2Summary={innings2Summary}
-          batsmanStats={getBatsmanStats(match.current_innings)}
-          bowlerStats={getBowlerStats(match.current_innings)}
+          teamAName={teamA?.short_name}
+          teamBName={teamB?.short_name}
           onBallRecorded={() => {
             onRefresh();
             return refetch();
           }}
         />
+      </div>
     </div>
   );
 }

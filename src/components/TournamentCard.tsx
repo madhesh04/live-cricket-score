@@ -22,8 +22,8 @@ const formatLabels: Record<string, string> = {
 
 const statusColors: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
-  active: 'bg-primary text-primary-foreground',
-  completed: 'bg-secondary text-secondary-foreground',
+  active: 'bg-green-100 text-green-700',
+  completed: 'bg-blue-100 text-blue-700',
 };
 
 export function TournamentCard({

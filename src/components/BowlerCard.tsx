@@ -15,8 +15,8 @@ export function BowlerCard({ bowlers, currentBowler, variant = 'default' }: Bowl
 
   return (
     <div className={isTv ? 'score-card-tv' : 'score-card'}>
-      <h3 className={`font-display font-semibold mb-2 ${isTv ? 'text-2xl' : 'text-lg'}`}>
-        Bowling
+      <h3 className={`font-display font-semibold mb-4 ${isTv ? 'text-2xl' : 'text-lg'}`}>
+        Bowler
       </h3>
 
       {displayBowlers.length === 0 ? (
@@ -26,13 +26,13 @@ export function BowlerCard({ bowlers, currentBowler, variant = 'default' }: Bowl
           {displayBowlers.map((bowler) => (
             <div
               key={bowler.player_id}
-              className="flex items-center justify-between p-2.5 rounded-md bg-muted"
+              className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
             >
               <div className={`font-medium ${isTv ? 'text-xl' : 'text-base'}`}>
                 {bowler.player_name}
               </div>
 
-              <div className="flex shrink-0 items-center gap-4">
+              <div className="flex items-center gap-6">
                 <div className="text-center">
                   <div className={`font-display font-bold ${isTv ? 'text-2xl' : 'text-lg'}`}>
                     {bowler.wickets}-{bowler.runs_conceded}
