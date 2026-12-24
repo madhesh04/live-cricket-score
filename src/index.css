@@ -3,20 +3,20 @@
 @tailwind utilities;
 
 @layer base {
-  /* Blue and white, high contrast for daylight. */
+  /* The app's own blue (Tide theme) on white and neutral greys. */
   :root {
-    --background: 225 33% 96%;
-    --foreground: 226 40% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 226 40% 12%;
+    --background: 0 0% 96%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 98%;
+    --card-foreground: 0 0% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 226 40% 12%;
-    --primary: 243 75% 55%;
-    --primary-foreground: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 243 75% 58%;
+    --primary-foreground: 225 100% 96%;
     --secondary: 232 55% 92%;
     --secondary-foreground: 243 60% 30%;
-    --muted: 225 30% 93%;
-    --muted-foreground: 224 16% 38%;
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 36%;
     --accent: 232 55% 92%;
     --accent-foreground: 243 60% 30%;
     --destructive: 0 72% 46%;
@@ -27,9 +27,9 @@
     --boundary-six: 278 70% 46%;
     --live: 0 78% 48%;
     --live-pulse: 0 78% 62%;
-    --border: 225 25% 85%;
-    --input: 225 22% 78%;
-    --ring: 243 75% 55%;
+    --border: 0 0% 83%;
+    --input: 0 0% 78%;
+    --ring: 243 75% 58%;
     --radius: 0.625rem;
     --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
     --font-body: "Barlow", system-ui, sans-serif;
@@ -154,7 +154,7 @@
     --background: 243 70% 18%;
     --foreground: 0 0% 100%;
     --primary: 0 0% 100%;
-    --primary-foreground: 243 75% 40%;
+    --primary-foreground: 243 75% 48%;
     --secondary: 243 60% 68%;
     --secondary-foreground: 243 80% 12%;
     --muted: 243 62% 45%;
@@ -163,7 +163,7 @@
     --boundary-four: 196 95% 76%;
     --boundary-six: 285 100% 85%;
     --live: 0 100% 86%;
-    background-color: hsl(243 75% 50%);
+    background-color: hsl(243 75% 58%);
     color: hsl(var(--foreground));
   }
 
