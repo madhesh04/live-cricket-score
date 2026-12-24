@@ -26,9 +26,9 @@ END $$;
 RESET ROLE;
 
 -- If the delete fails, the reopen is rolled back with it.
-CREATE FUNCTION test_block_delete() RETURNS trigger LANGUAGE plpgsql AS
+CREATE FUNCTION test_fail_write() RETURNS trigger LANGUAGE plpgsql AS
   $$ BEGIN RAISE EXCEPTION 'simulated failure'; END $$;
-CREATE TRIGGER test_block BEFORE UPDATE ON ball_events FOR EACH ROW EXECUTE FUNCTION test_block_delete();
+CREATE TRIGGER test_block BEFORE UPDATE ON ball_events FOR EACH ROW EXECUTE FUNCTION test_fail_write();
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 DO $$
@@ -43,6 +43,22 @@ BEGIN
 END $$;
 RESET ROLE;
 DROP TRIGGER test_block ON ball_events;
+
+-- If reopening the match fails, the delivery is not deleted.
+CREATE TRIGGER test_block BEFORE UPDATE ON matches FOR EACH ROW EXECUTE FUNCTION test_fail_write();
+SET ROLE authenticated;
+DO $$
+BEGIN
+  BEGIN
+    PERFORM undo_delivery('90000000-0000-0000-0000-000000000002');
+    RAISE EXCEPTION 'expected the simulated failure';
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM = 'simulated failure', SQLERRM;
+  END;
+  ASSERT (SELECT NOT is_deleted FROM ball_events WHERE id = '90000000-0000-0000-0000-000000000002'),
+    'delivery was deleted although the reopen failed';
+END $$;
+RESET ROLE;
+DROP TRIGGER test_block ON matches;
 
 SET ROLE authenticated;
 DO $$
