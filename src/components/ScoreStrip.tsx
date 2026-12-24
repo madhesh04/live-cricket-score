@@ -18,7 +18,7 @@ export function ScoreStrip({ match, battingTeam, summary, firstInnings, runRate,
   const left = match.total_overs * 6 - summary.legal_balls;
 
   return (
-    <section className="rounded-md bg-card p-3" aria-label="Score">
+    <section className="scoreboard rounded-lg p-3" aria-label="Score">
       <div className="flex items-baseline justify-between gap-3">
         <span className="truncate font-display text-2xl font-semibold">{battingTeam}</span>
         <span className="font-display text-5xl font-bold leading-none tabular-nums">

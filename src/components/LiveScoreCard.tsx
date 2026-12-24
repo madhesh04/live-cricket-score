@@ -67,7 +67,7 @@ export function LiveScoreCard({
   const small = isTv ? 'text-2xl' : 'text-sm';
 
   return (
-    <div className={isTv ? 'score-card-tv flex h-full flex-col justify-between gap-3' : 'score-card space-y-3'}>
+    <div className={isTv ? 'score-card-tv scoreboard flex h-full flex-col justify-between gap-3' : 'score-card scoreboard space-y-3'}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={`truncate font-display font-semibold leading-snug ${isTv ? 'text-6xl' : 'text-3xl'}`}>
           {battingTeam.name}

@@ -3,34 +3,34 @@
 @tailwind utilities;
 
 @layer base {
-  /* A painted ground scoreboard: one dark theme, high contrast for daylight. */
+  /* Blue and white, high contrast for daylight. */
   :root {
-    --background: 162 58% 11%;
-    --foreground: 96 25% 96%;
-    --card: 162 55% 15%;
-    --card-foreground: 96 25% 96%;
-    --popover: 162 55% 13%;
-    --popover-foreground: 96 25% 96%;
-    --primary: 42 100% 62%;
-    --primary-foreground: 162 65% 8%;
-    --secondary: 160 38% 24%;
-    --secondary-foreground: 96 25% 96%;
-    --muted: 161 45% 19%;
-    --muted-foreground: 140 18% 74%;
-    --accent: 160 38% 24%;
-    --accent-foreground: 96 25% 96%;
-    --destructive: 351 70% 50%;
+    --background: 225 33% 96%;
+    --foreground: 226 40% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 226 40% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 226 40% 12%;
+    --primary: 243 75% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 232 55% 92%;
+    --secondary-foreground: 243 60% 30%;
+    --muted: 225 30% 93%;
+    --muted-foreground: 224 16% 38%;
+    --accent: 232 55% 92%;
+    --accent-foreground: 243 60% 30%;
+    --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
-    --wicket: 351 70% 50%;
+    --wicket: 0 75% 46%;
     --wicket-foreground: 0 0% 100%;
-    --boundary-four: 200 100% 65%;
-    --boundary-six: 264 100% 77%;
-    --live: 352 95% 66%;
-    --live-pulse: 352 95% 76%;
-    --border: 158 30% 27%;
-    --input: 158 30% 34%;
-    --ring: 42 100% 62%;
-    --radius: 0.5rem;
+    --boundary-four: 201 96% 32%;
+    --boundary-six: 278 70% 46%;
+    --live: 0 78% 48%;
+    --live-pulse: 0 78% 62%;
+    --border: 225 25% 85%;
+    --input: 225 22% 78%;
+    --ring: 243 75% 55%;
+    --radius: 0.625rem;
     --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
     --font-body: "Barlow", system-ui, sans-serif;
   }
@@ -44,7 +44,7 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -142,11 +142,29 @@
 
   /* Card hover effects */
   .score-card {
-    @apply bg-card rounded-md p-4 md:p-5;
+    @apply bg-card border border-border rounded-lg p-4 md:p-5 shadow-sm;
   }
 
   .score-card-tv {
-    @apply bg-card rounded-lg p-4 xl:p-6;
+    @apply bg-card border border-border rounded-lg p-4 xl:p-6;
+  }
+
+  /* The score itself: solid blue with white figures. Components inside follow these tokens. */
+  .scoreboard {
+    --background: 243 70% 18%;
+    --foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 243 75% 40%;
+    --secondary: 243 60% 68%;
+    --secondary-foreground: 243 80% 12%;
+    --muted: 243 62% 45%;
+    --muted-foreground: 230 100% 93%;
+    --border: 240 80% 74%;
+    --boundary-four: 196 95% 76%;
+    --boundary-six: 285 100% 85%;
+    --live: 0 100% 86%;
+    background-color: hsl(243 75% 50%);
+    color: hsl(var(--foreground));
   }
 
   /* Scoring buttons */
@@ -192,7 +210,7 @@
 
   /* Admin panel styling */
   .admin-panel {
-    @apply bg-card rounded-md;
+    @apply bg-card border border-border rounded-lg;
   }
 }
 
