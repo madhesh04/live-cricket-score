@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { maxWickets } from "@/lib/scoring";
+import { matchWicketLimit } from "@/lib/scoring";
 import { useMatch } from "@/hooks/useMatch";
 import { useTournament } from "@/hooks/useTournament";
 import { useCrowdAudioSync } from "@/hooks/useCrowdAudioSync";
@@ -444,9 +444,13 @@ export default function AdminPage() {
 
       // Calculate overs faced (if all out, use full overs)
       const maxBalls = match.total_overs * 6;
-      const allOut = (teamId: string | undefined, wickets: number) =>
+      const allOut = (teamId: string, wickets: number) =>
         wickets >=
-        maxWickets(players.filter((p) => p.team_id === teamId).length, false);
+        matchWicketLimit(
+          match,
+          teamId,
+          players.filter((p) => p.team_id === teamId).length,
+        );
       const team1OversFaced = allOut(battingFirstId, innings1Wickets)
         ? maxBalls
         : innings1LegalBalls;

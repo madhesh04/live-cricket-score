@@ -42,6 +42,17 @@ export function maxWickets(squadSize: number, isSuperOver: boolean): number {
   return squadSize > 1 ? Math.min(squadSize - 1, 10) : 10;
 }
 
+/** The limit that applied when the match was played, if it was recorded. */
+export function matchWicketLimit(
+  match: Pick<Match, "team_a_id" | "team_b_id" | "team_a_wicket_limit" | "team_b_wicket_limit">,
+  teamId: string,
+  squadSize: number,
+): number {
+  const recorded =
+    teamId === match.team_a_id ? match.team_a_wicket_limit : match.team_b_wicket_limit;
+  return recorded ?? maxWickets(squadSize, false);
+}
+
 export type InningsOutcome =
   | "continue"
   | "innings_break"

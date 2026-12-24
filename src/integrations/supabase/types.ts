@@ -147,7 +147,9 @@ export type Database = {
           show_summary_on_live: boolean | null
           status: Database["public"]["Enums"]["match_status"]
           team_a_id: string
+          team_a_wicket_limit: number | null
           team_b_id: string
+          team_b_wicket_limit: number | null
           toss_decision: string | null
           toss_winner_id: string | null
           total_overs: number
@@ -173,7 +175,9 @@ export type Database = {
           show_summary_on_live?: boolean | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id: string
+          team_a_wicket_limit?: number | null
           team_b_id: string
+          team_b_wicket_limit?: number | null
           toss_decision?: string | null
           toss_winner_id?: string | null
           total_overs?: number
@@ -199,7 +203,9 @@ export type Database = {
           show_summary_on_live?: boolean | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id?: string
+          team_a_wicket_limit?: number | null
           team_b_id?: string
+          team_b_wicket_limit?: number | null
           toss_decision?: string | null
           toss_winner_id?: string | null
           total_overs?: number

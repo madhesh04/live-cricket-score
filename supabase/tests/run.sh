@@ -14,3 +14,4 @@ run() { psql -h "$dir" -U postgres -d postgres -q -v ON_ERROR_STOP=1 -f "$1"; }
 run "$here/stubs.sql"
 for f in "$here"/../migrations/*.sql; do run "$f"; done
 run "$here/rls.sql"
+run "$here/wicket_limits.sql"

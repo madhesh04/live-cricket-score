@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   battingFirstTeamId, bowlerRunsConceded, compareDeliveries, completedRuns,
-  inningsOutcome, isBowlerWicket, maxWickets, nextBatsmen,
+  inningsOutcome, isBowlerWicket, matchWicketLimit, maxWickets, nextBatsmen,
 } from "./scoring";
 import type { BallEvent } from "@/types/cricket";
 
@@ -108,5 +108,16 @@ describe("battingFirstTeamId", () => {
     expect(battingFirstTeamId({ ...m, toss_winner_id: "a", toss_decision: "bat" })).toBe("a");
     expect(battingFirstTeamId({ ...m, toss_winner_id: "a", toss_decision: "bowl" })).toBe("b");
     expect(battingFirstTeamId({ ...m, toss_winner_id: "b", toss_decision: "bowl" })).toBe("a");
+  });
+});
+
+describe("matchWicketLimit", () => {
+  const m = { team_a_id: "a", team_b_id: "b", team_a_wicket_limit: 5, team_b_wicket_limit: 8 };
+  it("uses the limit recorded on the match, not today's squad", () => {
+    expect(matchWicketLimit(m, "a", 11)).toBe(5);
+    expect(matchWicketLimit(m, "b", 11)).toBe(8);
+  });
+  it("falls back to the squad when nothing was recorded", () => {
+    expect(matchWicketLimit({ team_a_id: "a", team_b_id: "b" }, "a", 7)).toBe(6);
   });
 });
