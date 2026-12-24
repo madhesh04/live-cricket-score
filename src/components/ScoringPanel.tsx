@@ -269,6 +269,12 @@ export function ScoringPanel({
       return;
     }
 
+    // Without a type the wicket would not be credited to anyone.
+    if (isWicket && wicketType === "none") {
+      toast.error("Please select how the batsman got out");
+      return;
+    }
+
     if (isWicket && !wicketPlayerId) {
       toast.error("Please select the dismissed batsman");
       return;
