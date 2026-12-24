@@ -381,7 +381,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                       <div className="text-center">
                         <p className="text-sm text-muted-foreground mb-1">2nd Innings</p>
                         <h3 className="font-display text-lg font-bold">{batting2Team?.short_name}</h3>
-                        <p className="text-4xl font-display font-bold text-accent mt-2">
+                        <p className="text-4xl font-display font-bold text-primary mt-2">
                           {innings2.totalRuns}/{innings2.wickets}
                         </p>
                         <p className="text-muted-foreground">
