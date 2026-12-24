@@ -48,6 +48,12 @@ import {
   Music,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  battingFirstTeamId,
+  inningsOutcome,
+  maxWickets,
+  nextBatsmen,
+} from "@/lib/scoring";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 
@@ -60,9 +66,11 @@ interface ScoringPanelProps {
   currentInnings: number;
   currentOver: number;
   ballsInOver: number;
-  lastBallId?: string;
   lastBallEvent?: BallEvent;
-  onBallRecorded: () => void;
+  /** What Undo removes. In an empty second innings this is the last ball of the first. */
+  undoBall?: BallEvent;
+  /** Resolves to false if the match could not be reloaded. */
+  onBallRecorded: () => void | Promise<boolean | void>;
   innings1Summary?: InningsSummary;
   innings2Summary?: InningsSummary;
   teamAName?: string;
@@ -96,8 +104,8 @@ export function ScoringPanel({
   currentInnings,
   currentOver,
   ballsInOver,
-  lastBallId,
   lastBallEvent,
+  undoBall,
   onBallRecorded,
   innings1Summary,
   innings2Summary,
@@ -117,7 +125,6 @@ export function ScoringPanel({
   const [wicketType, setWicketType] = useState<WicketType>("none");
   const [wicketPlayerId, setWicketPlayerId] = useState<string>("");
   const [showTieDialog, setShowTieDialog] = useState(false);
-  const [isCrowdPlaying, setIsCrowdPlaying] = useState(false);
 
   const battingPlayers = players.filter((p) => p.team_id === battingTeamId);
   // Only show bowlers and all-rounders in the bowler selection dropdown
@@ -132,38 +139,27 @@ export function ScoringPanel({
     (p) => !dismissedSet.has(p.id),
   );
 
+  const isCrowdPlaying = !!match.crowd_audio_enabled;
   const isLegalDelivery = extrasType !== "wide" && extrasType !== "no_ball";
 
   const lastAppliedBallIdRef = useRef<string | null>(null);
+  // Set by Undo, so the refresh that follows keeps the restored players.
+  const undoneBallIdRef = useRef<string | null>(null);
 
   // Auto-populate striker/non-striker/bowler for the *next* ball whenever a new ball is recorded.
   // Key rule: don't make the scorer re-select every time.
   useEffect(() => {
     if (!lastBallEvent?.id) return;
     if (lastAppliedBallIdRef.current === lastBallEvent.id) return;
-
-    const lastTotalRuns = lastBallEvent.runs + lastBallEvent.extras_runs;
-    const wasLegalDelivery = lastBallEvent.is_legal_delivery;
-    const wasWide = lastBallEvent.extras_type === "wide";
-
-    const wasEndOfOver = wasLegalDelivery && lastBallEvent.ball_number === 6;
-
-    // Start with the positions that were used *for* the last ball.
-    let nextStriker = lastBallEvent.striker_id;
-    let nextNonStriker = lastBallEvent.non_striker_id;
-
-    // Rotate strike on odd totals for the delivery.
-    // Requirement: wides must NOT trigger swapping.
-    const swapForRuns = !wasWide && lastTotalRuns % 2 === 1;
-
-    // Rotate at end of over (only if the last delivery was legal).
-    // We use ball_number===6 because it's the 6th legal delivery of that over.
-    const swapForEndOfOver = wasEndOfOver;
-
-    // XOR swap (swap if exactly one condition true)
-    if (swapForRuns !== swapForEndOfOver) {
-      [nextStriker, nextNonStriker] = [nextNonStriker, nextStriker];
+    if (undoneBallIdRef.current && undoneBallIdRef.current !== lastBallEvent.id) {
+      undoneBallIdRef.current = null;
+      lastAppliedBallIdRef.current = lastBallEvent.id;
+      return;
     }
+
+    const wasEndOfOver =
+      lastBallEvent.is_legal_delivery && lastBallEvent.ball_number === 6;
+    let [nextStriker, nextNonStriker] = nextBatsmen(lastBallEvent);
 
     // If wicket fell, clear only the dismissed player's slot.
     const dismissedId = lastBallEvent.is_wicket
@@ -178,6 +174,8 @@ export function ScoringPanel({
     setBowlerId(wasEndOfOver ? "" : lastBallEvent.bowler_id || "");
 
     lastAppliedBallIdRef.current = lastBallEvent.id;
+    // Runs once per new ball; other changes to the same ball must not reset selections.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastBallEvent?.id]);
 
   // When innings changes (or a new match is loaded), allow auto-population to run again.
@@ -237,6 +235,29 @@ export function ScoringPanel({
     setNonStrikerId(temp);
   }, [strikerId, nonStrikerId]);
 
+  // The ref blocks a second tap before React has re-rendered the disabled button.
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const withSaveLock = async (action: () => Promise<void>) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await action();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  // After a write, scoring stays blocked until the match has been reloaded,
+  // otherwise the next ball would be numbered from stale data.
+  const [needsReload, setNeedsReload] = useState(false);
+  const reload = async () => {
+    setNeedsReload((await onBallRecorded()) === false);
+  };
+  const busy = saving || needsReload;
+
   const handleSubmitBall = async () => {
     if (!strikerId || !nonStrikerId || !bowlerId) {
       toast.error("Please select striker, non-striker, and bowler");
@@ -248,52 +269,17 @@ export function ScoringPanel({
       return;
     }
 
+    // Without a type the wicket would not be credited to anyone.
+    if (isWicket && wicketType === "none") {
+      toast.error("Please select how the batsman got out");
+      return;
+    }
+
     if (isWicket && !wicketPlayerId) {
       toast.error("Please select the dismissed batsman");
       return;
     }
 
-    // Calculate these BEFORE any state changes for optimistic update
-    const totalRuns = runs + (extrasType !== "none" ? extrasRuns || 1 : 0);
-    const isEndOfOver = isLegalDelivery && (ballsInOver % 6) + 1 === 6;
-    const shouldSwapForRuns = extrasType !== "wide" && totalRuns % 2 === 1;
-    const currentWicketPlayerId = isWicket ? wicketPlayerId : null;
-
-    // Show appropriate toast immediately (optimistic)
-    let message = "";
-    if (isDotBall) message = "DOT BALL! 🔴";
-    else if (isBoundaryFour) message = "FOUR! 🟢";
-    else if (isBoundarySix) message = "SIX! 🟣";
-    else if (isWicket) message = "WICKET! 🏏";
-    else message = `${runs} run(s) recorded`;
-    toast.success(message);
-
-    // Optimistically update UI state immediately
-    let nextStriker = strikerId;
-    let nextNonStriker = nonStrikerId;
-
-    // Rotate strike on odd runs (XOR with end of over)
-    if (shouldSwapForRuns !== isEndOfOver) {
-      [nextStriker, nextNonStriker] = [nextNonStriker, nextStriker];
-    }
-
-    // If wicket, clear the dismissed batsman
-    if (currentWicketPlayerId) {
-      if (currentWicketPlayerId === nextStriker) nextStriker = "";
-      if (currentWicketPlayerId === nextNonStriker) nextNonStriker = "";
-    }
-
-    setStrikerId(nextStriker);
-    setNonStrikerId(nextNonStriker);
-
-    // If over completed, force selection of a new bowler
-    if (isEndOfOver) {
-      setBowlerId("");
-    }
-
-    resetBallState();
-
-    // Fire-and-forget database insert (no await blocking UI)
     const ballEvent = {
       match_id: match.id,
       innings: currentInnings,
@@ -307,46 +293,64 @@ export function ScoringPanel({
       extras_runs: extrasType !== "none" ? extrasRuns || 1 : 0,
       is_wicket: isWicket,
       wicket_type: isWicket ? wicketType : "none",
-      wicket_player_id: currentWicketPlayerId,
+      wicket_player_id: isWicket ? wicketPlayerId : null,
       is_legal_delivery: isLegalDelivery,
       is_boundary_four: isBoundaryFour || (runs === 4 && extrasType === "none"),
       is_boundary_six: isBoundarySix || (runs === 6 && extrasType === "none"),
     };
 
-    supabase
-      .from("ball_events")
-      .insert(ballEvent)
-      .then(({ error }) => {
-        if (error) {
-          toast.error("Failed to save ball - please check connection");
-          console.error("Ball insert error:", error);
-        }
-        onBallRecorded();
-      });
+    let message = `${runs} run(s) recorded`;
+    if (isDotBall) message = "DOT BALL! 🔴";
+    else if (isBoundaryFour) message = "FOUR! 🟢";
+    else if (isBoundarySix) message = "SIX! 🟣";
+    else if (isWicket) message = "WICKET! 🏏";
+
+    await withSaveLock(async () => {
+      const { error } = await supabase.from("ball_events").insert(ballEvent);
+      if (error) {
+        // Keep the scorer's selections so the ball can be submitted again.
+        toast.error("Failed to save ball - please check connection");
+        console.error("Ball insert error:", error);
+        return;
+      }
+      toast.success(message);
+      undoneBallIdRef.current = null;
+      resetBallState();
+      await reload();
+    });
   };
 
   const handleUndoLastBall = async () => {
-    if (!lastBallId) {
+    if (!undoBall) {
       toast.error("No ball to undo");
       return;
     }
 
-    try {
-      const { error } = await supabase
-        .from("ball_events")
-        .update({ is_deleted: true })
-        .eq("id", lastBallId);
+    await withSaveLock(async () => {
+      undoneBallIdRef.current = undoBall.id;
+      // One database call: the delete and any reopening happen together or not at all.
+      const { error } = await supabase.rpc("undo_delivery", {
+        _ball_id: undoBall.id,
+      });
+      if (error) {
+        undoneBallIdRef.current = null;
+        toast.error(
+          error.code === "PGRST202"
+            ? "Undo needs the latest database migration"
+            : "Failed to undo ball",
+        );
+        return;
+      }
 
-      if (error) throw error;
-
+      setStrikerId(undoBall.striker_id);
+      setNonStrikerId(undoBall.non_striker_id);
+      setBowlerId(undoBall.bowler_id);
       toast.success("Last ball undone");
-      onBallRecorded();
-    } catch (err) {
-      toast.error("Failed to undo ball");
-    }
+      await reload();
+    });
   };
 
-  const handleEndInnings = async () => {
+  const endInnings = async () => {
     if (currentInnings >= 2) {
       // Check if it's a tie
       const team1Score = innings1Summary?.total_runs ?? 0;
@@ -358,28 +362,22 @@ export function ScoringPanel({
         return;
       }
 
-      // Determine winner
-      const winnerId =
-        team2Score > team1Score
-          ? match.toss_decision === "bat"
-            ? match.toss_winner_id === match.team_a_id
-              ? match.team_b_id
-              : match.team_a_id
-            : match.toss_winner_id
-          : match.toss_decision === "bat"
-            ? match.toss_winner_id
-            : match.toss_winner_id === match.team_a_id
-              ? match.team_b_id
-              : match.team_a_id;
+      const firstId = battingFirstTeamId(match);
+      const secondId =
+        firstId === match.team_a_id ? match.team_b_id : match.team_a_id;
 
-      await supabase
+      const { error } = await supabase
         .from("matches")
         .update({
           status: "completed",
           result: "won",
-          winner_team_id: winnerId,
+          winner_team_id: team2Score > team1Score ? secondId : firstId,
         })
         .eq("id", match.id);
+      if (error) {
+        toast.error("Failed to complete match");
+        return;
+      }
       toast.success("Match completed!");
     } else {
       await supabase
@@ -391,21 +389,29 @@ export function ScoringPanel({
       setBowlerId("");
       toast.success("Second innings started");
     }
-    onBallRecorded();
+    await reload();
   };
 
-  const handleEndMatchAsTied = async () => {
-    await supabase
-      .from("matches")
-      .update({
-        status: "completed",
-        result: "tied",
-      })
-      .eq("id", match.id);
-    setShowTieDialog(false);
-    toast.success("Match ended as TIED!");
-    onBallRecorded();
-  };
+  // Shares the save lock, so Undo cannot run while a result is still being written.
+  const handleEndInnings = () => withSaveLock(endInnings);
+
+  const handleEndMatchAsTied = () =>
+    withSaveLock(async () => {
+      const { error } = await supabase
+        .from("matches")
+        .update({
+          status: "completed",
+          result: "tied",
+        })
+        .eq("id", match.id);
+      if (error) {
+        toast.error("Failed to end the match");
+        return;
+      }
+      setShowTieDialog(false);
+      toast.success("Match ended as TIED!");
+      await reload();
+    });
 
   const handleStartSuperOver = async () => {
     // Create a new super over match linked to this match
@@ -445,29 +451,44 @@ export function ScoringPanel({
     onBallRecorded();
   };
 
-  // Auto-end innings when overs are completed
+  // End the innings or match as soon as the rules say it is over
+  const autoEndedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!match || !innings1Summary) return;
+    if (busy) return;
+    const summary = currentInnings === 1 ? innings1Summary : innings2Summary;
+    if (!summary || match.status !== "live") return;
 
-    const currentSummary =
-      currentInnings === 1 ? innings1Summary : innings2Summary;
-    if (!currentSummary) return;
-
-    const totalLegalBalls = match.total_overs * 6;
-    const isAllOut = currentSummary.wickets >= 10;
-    const isOversComplete = currentSummary.legal_balls >= totalLegalBalls;
-
-    if ((isAllOut || isOversComplete) && match.status === "live") {
-      // Auto-trigger end of innings
-      handleEndInnings();
+    const outcome = inningsOutcome({
+      innings: currentInnings,
+      runs: summary.total_runs,
+      wickets: summary.wickets,
+      legalBalls: summary.legal_balls,
+      firstInningsRuns: innings1Summary?.total_runs ?? 0,
+      totalOvers: match.total_overs,
+      maxWickets: maxWickets(battingPlayers.length, !!match.is_super_over),
+    });
+    if (outcome === "continue") {
+      autoEndedRef.current = null;
+      return;
     }
+    // Once per score, so a failed write is not retried in a loop.
+    const key = `${match.id}:${currentInnings}:${summary.total_runs}:${summary.wickets}:${summary.legal_balls}`;
+    if (autoEndedRef.current === key) return;
+    autoEndedRef.current = key;
+    handleEndInnings();
+    // Keyed on the score and the save lock; the handler itself changes every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    innings1Summary?.total_runs,
     innings1Summary?.legal_balls,
     innings1Summary?.wickets,
+    innings2Summary?.total_runs,
     innings2Summary?.legal_balls,
     innings2Summary?.wickets,
     match?.total_overs,
     currentInnings,
+    battingPlayers.length,
+    busy,
   ]);
 
   // Toggle summary visibility on live view
@@ -509,7 +530,7 @@ export function ScoringPanel({
 
   // Toggle break audio
   const handleToggleBreakAudio = async () => {
-    const newValue = !(match as any).break_audio_enabled;
+    const newValue = !match.break_audio_enabled;
 
     await supabase
       .from("matches")
@@ -537,8 +558,6 @@ export function ScoringPanel({
         return;
       }
 
-      // Optimistically update local state
-      setIsCrowdPlaying(newValue);
       toast.success(
         newValue ? "Crowd audio playing on all devices" : "Crowd audio stopped",
       );
@@ -608,11 +627,11 @@ export function ScoringPanel({
             {/* Break Audio Toggle */}
             <div className="flex items-center gap-2 sm:gap-3">
               <Switch
-                checked={(match as any).break_audio_enabled || false}
+                checked={match.break_audio_enabled || false}
                 onCheckedChange={handleToggleBreakAudio}
               />
               <label className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
-                {(match as any).break_audio_enabled ? (
+                {match.break_audio_enabled ? (
                   <Volume2 className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                 ) : (
                   <VolumeX className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -985,16 +1004,31 @@ export function ScoringPanel({
         )}
       </div>
 
+      {needsReload && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive p-3 text-sm">
+          <span>Saved, but the score could not be reloaded.</span>
+          <Button variant="outline" size="sm" onClick={() => withSaveLock(reload)}>
+            Reload match
+          </Button>
+        </div>
+      )}
+
       {/* Submit Actions */}
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t border-border">
         <Button
           size="lg"
           className="flex-1 h-11 sm:h-14 text-sm sm:text-lg"
           onClick={handleSubmitBall}
-          disabled={!strikerId || !nonStrikerId || !bowlerId}
+          disabled={
+            busy ||
+            match.status !== "live" ||
+            !strikerId ||
+            !nonStrikerId ||
+            !bowlerId
+          }
         >
           <Check className="w-4 sm:w-5 h-4 sm:h-5 mr-1 sm:mr-2" />
-          Submit Ball
+          {saving ? "Saving..." : "Submit Ball"}
         </Button>
 
         <Button
@@ -1002,7 +1036,7 @@ export function ScoringPanel({
           size="lg"
           className="h-11 sm:h-14 text-sm sm:text-base"
           onClick={handleUndoLastBall}
-          disabled={!lastBallId}
+          disabled={busy || !undoBall}
         >
           <Undo2 className="w-4 sm:w-5 h-4 sm:h-5 mr-1 sm:mr-2" />
           Undo
@@ -1013,6 +1047,7 @@ export function ScoringPanel({
           size="lg"
           className="h-11 sm:h-14 text-sm sm:text-base"
           onClick={handleEndInnings}
+          disabled={busy}
         >
           <Flag className="w-4 sm:w-5 h-4 sm:h-5 mr-1 sm:mr-2" />
           {currentInnings === 1 ? "End Innings" : "End Match"}

@@ -135,6 +135,8 @@ export type Database = {
           break_duration_seconds: number | null
           break_started_at: string | null
           created_at: string
+          crowd_audio_enabled: boolean | null
+          crowd_audio_started_at: string | null
           current_innings: number | null
           id: string
           is_break_active: boolean | null
@@ -145,7 +147,9 @@ export type Database = {
           show_summary_on_live: boolean | null
           status: Database["public"]["Enums"]["match_status"]
           team_a_id: string
+          team_a_wicket_limit: number | null
           team_b_id: string
+          team_b_wicket_limit: number | null
           toss_decision: string | null
           toss_winner_id: string | null
           total_overs: number
@@ -159,6 +163,8 @@ export type Database = {
           break_duration_seconds?: number | null
           break_started_at?: string | null
           created_at?: string
+          crowd_audio_enabled?: boolean | null
+          crowd_audio_started_at?: string | null
           current_innings?: number | null
           id?: string
           is_break_active?: boolean | null
@@ -169,7 +175,9 @@ export type Database = {
           show_summary_on_live?: boolean | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id: string
+          team_a_wicket_limit?: number | null
           team_b_id: string
+          team_b_wicket_limit?: number | null
           toss_decision?: string | null
           toss_winner_id?: string | null
           total_overs?: number
@@ -183,6 +191,8 @@ export type Database = {
           break_duration_seconds?: number | null
           break_started_at?: string | null
           created_at?: string
+          crowd_audio_enabled?: boolean | null
+          crowd_audio_started_at?: string | null
           current_innings?: number | null
           id?: string
           is_break_active?: boolean | null
@@ -193,7 +203,9 @@ export type Database = {
           show_summary_on_live?: boolean | null
           status?: Database["public"]["Enums"]["match_status"]
           team_a_id?: string
+          team_a_wicket_limit?: number | null
           team_b_id?: string
+          team_b_wicket_limit?: number | null
           toss_decision?: string | null
           toss_winner_id?: string | null
           total_overs?: number
@@ -435,6 +447,10 @@ export type Database = {
       }
     }
     Functions: {
+      undo_delivery: {
+        Args: { _ball_id: string }
+        Returns: undefined
+      }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]

@@ -102,6 +102,8 @@ export function AIInsightsCard({
     if (match.status === 'live' && totalBalls > 0 && totalBalls - lastFetchedBalls >= 12) {
       fetchInsights();
     }
+    // Keyed on the ball count so insights refresh on progress, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [totalBalls, match.status]);
 
   return (

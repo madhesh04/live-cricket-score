@@ -23,6 +23,8 @@ export default function Index() {
 
   useEffect(() => {
     fetchMatches();
+    // Load once on first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchMatches = async () => {
@@ -34,7 +36,7 @@ export default function Index() {
       .order("created_at", { ascending: false })
       .limit(10);
 
-    setMatches((data || []) as any);
+    setMatches((data || []) as unknown as typeof matches);
     setLoading(false);
   };
 

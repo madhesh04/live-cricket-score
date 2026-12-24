@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { TeamStanding } from '@/types/tournament';
+import type { Match } from '@/types/cricket';
+import type { TeamStanding, TournamentTeam } from '@/types/tournament';
 
 export async function createKnockoutMatches(
   tournamentId: string,
@@ -117,8 +118,8 @@ export async function createKnockoutMatches(
 
 export function isGroupStageComplete(
   tournamentId: string,
-  matches: any[],
-  tournamentTeams: any[]
+  matches: Pick<Match, 'tournament_id' | 'team_a_id' | 'team_b_id' | 'status'>[],
+  tournamentTeams: Pick<TournamentTeam, 'team_id' | 'group_name'>[]
 ): boolean {
   // Get all group stage matches (matches with group info)
   const groupMatches = matches.filter(m => 

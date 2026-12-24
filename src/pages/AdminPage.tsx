@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { matchWicketLimit } from "@/lib/scoring";
 import { useMatch } from "@/hooks/useMatch";
 import { useTournament } from "@/hooks/useTournament";
 import { useCrowdAudioSync } from "@/hooks/useCrowdAudioSync";
@@ -64,6 +65,7 @@ import type {
   Tournament,
   TournamentFormat,
   TeamStanding,
+  TournamentTeam,
 } from "@/types/tournament";
 
 export default function AdminPage() {
@@ -74,7 +76,7 @@ export default function AdminPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [tournamentTeams, setTournamentTeams] = useState<any[]>([]);
+  const [tournamentTeams, setTournamentTeams] = useState<TournamentTeam[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeMatch, setActiveMatch] = useState<string | null>(null);
   const [activeTournament, setActiveTournament] = useState<string | null>(null);
@@ -134,8 +136,9 @@ export default function AdminPage() {
     }
   }, [authLoading, isAuthenticated, isAdmin]);
 
+  // The spinner is for the first load only: showing it on refresh would
+  // unmount the scoring panel after every ball.
   const fetchData = async () => {
-    setLoading(true);
     const [
       teamsRes,
       playersRes,
@@ -441,10 +444,19 @@ export default function AdminPage() {
 
       // Calculate overs faced (if all out, use full overs)
       const maxBalls = match.total_overs * 6;
-      const team1OversFaced =
-        innings1Wickets >= 10 ? maxBalls : innings1LegalBalls;
-      const team2OversFaced =
-        innings2Wickets >= 10 ? maxBalls : innings2LegalBalls;
+      const allOut = (teamId: string, wickets: number) =>
+        wickets >=
+        matchWicketLimit(
+          match,
+          teamId,
+          players.filter((p) => p.team_id === teamId).length,
+        );
+      const team1OversFaced = allOut(battingFirstId, innings1Wickets)
+        ? maxBalls
+        : innings1LegalBalls;
+      const team2OversFaced = allOut(battingSecondId, innings2Wickets)
+        ? maxBalls
+        : innings2LegalBalls;
 
       // Update standings for both teams
       const battingFirstStanding = standingsMap.get(battingFirstId!);
@@ -1848,6 +1860,13 @@ function ActiveScoringSession({
     .filter((b) => b.innings === match.current_innings && !b.is_deleted)
     .pop();
 
+  // Before the second innings has a ball, Undo reaches back to the first.
+  const undoBall =
+    lastBall ??
+    (match.current_innings === 2
+      ? ballEvents.filter((b) => b.innings === 1 && !b.is_deleted).pop()
+      : undefined);
+
   const dismissedBatsmanIds = Array.from(
     new Set(
       ballEvents
@@ -1898,15 +1917,15 @@ function ActiveScoringSession({
           currentInnings={match.current_innings}
           currentOver={Math.floor(currentSummary.legal_balls / 6)}
           ballsInOver={currentSummary.legal_balls % 6}
-          lastBallId={lastBall?.id}
           lastBallEvent={lastBall}
+          undoBall={undoBall}
           innings1Summary={innings1Summary}
           innings2Summary={innings2Summary}
           teamAName={teamA?.short_name}
           teamBName={teamB?.short_name}
           onBallRecorded={() => {
-            refetch();
             onRefresh();
+            return refetch();
           }}
         />
       </div>

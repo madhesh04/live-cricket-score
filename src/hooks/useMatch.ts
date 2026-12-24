@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { pollDelay } from '@/lib/polling';
+import { bowlerRunsConceded, compareDeliveries, isBowlerWicket, nextBatsmen } from '@/lib/scoring';
 import { supabase } from '@/integrations/supabase/client';
 import type { Match, Team, BallEvent, InningsSummary, BatsmanStats, BowlerStats, Player } from '@/types/cricket';
 
@@ -11,12 +13,18 @@ export function useMatch(matchId: string | null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
+  // Polling, realtime and manual refetches overlap; never apply an older reply over a newer one.
+  const requestSeq = useRef(0);
+  const appliedSeq = useRef(0);
+  const [liveConnected, setLiveConnected] = useState(false);
 
   const fetchMatch = useCallback(async () => {
     if (!matchId) {
       setLoading(false);
-      return;
+      return true;
     }
+
+    const seq = ++requestSeq.current;
 
     // Only show blocking spinner on the very first load
     const isInitialLoad = !hasLoaded;
@@ -31,10 +39,9 @@ export function useMatch(matchId: string | null) {
         .single();
 
       if (matchError) throw matchError;
-      setMatch(matchData as Match);
 
-      // Fetch teams, players, and ball events in parallel for better performance
-      const [teamsResult, ballResult] = await Promise.all([
+      // Fetch everything before applying anything, so a slow reply cannot overwrite a newer one
+      const [teamsResult, ballResult, playersResult] = await Promise.all([
         supabase
           .from('teams')
           .select('*')
@@ -47,7 +54,16 @@ export function useMatch(matchId: string | null) {
           .order('innings', { ascending: true })
           .order('over_number', { ascending: true })
           .order('ball_number', { ascending: true }),
+        supabase
+          .from('players')
+          .select('*')
+          .in('team_id', [matchData.team_a_id, matchData.team_b_id]),
       ]);
+
+      if (ballResult.error) throw ballResult.error;
+      if (seq < appliedSeq.current) return true;
+      appliedSeq.current = seq;
+      setMatch(matchData as Match);
 
       if (teamsResult.data) {
         const teamAData = teamsResult.data.find(t => t.id === matchData.team_a_id);
@@ -55,21 +71,19 @@ export function useMatch(matchId: string | null) {
         setTeamA(teamAData as Team);
         setTeamB(teamBData as Team);
 
-        // Fetch players for both teams
-        const { data: playersData } = await supabase
-          .from('players')
-          .select('*')
-          .in('team_id', [matchData.team_a_id, matchData.team_b_id]);
-
-        if (playersData) {
-          setPlayers(playersData as Player[]);
-        }
       }
 
-      setBallEvents((ballResult.data || []) as BallEvent[]);
+      if (playersResult.data) {
+        setPlayers(playersResult.data as Player[]);
+      }
+
+      setBallEvents(((ballResult.data || []) as BallEvent[]).sort(compareDeliveries));
       setHasLoaded(true);
+      setError(null);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch match');
+      return false;
     } finally {
       if (isInitialLoad) setLoading(false);
     }
@@ -109,23 +123,41 @@ export function useMatch(matchId: string | null) {
           fetchMatch();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        const connected = status === 'SUBSCRIBED';
+        setLiveConnected(connected);
+        // Catch anything that changed while we were not listening.
+        if (connected) fetchMatch();
+      });
 
     return () => {
+      setLiveConnected(false);
       supabase.removeChannel(channel);
     };
   }, [matchId, fetchMatch]);
 
-  // Fallback polling: ensures UI updates even if realtime is unavailable or delayed.
+  // Fallback polling, in case live updates are unavailable or miss a change.
   useEffect(() => {
     if (!matchId) return;
 
-    const interval = setInterval(() => {
-      fetchMatch();
-    }, 3000);
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const schedule = () => {
+      clearInterval(interval);
+      const delay = pollDelay(liveConnected, document.hidden);
+      if (delay !== null) interval = setInterval(fetchMatch, delay);
+    };
+    const onVisibilityChange = () => {
+      if (!document.hidden) fetchMatch();
+      schedule();
+    };
 
-    return () => clearInterval(interval);
-  }, [matchId, fetchMatch]);
+    schedule();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [matchId, fetchMatch, liveConnected]);
 
   const getInningsSummary = useCallback((innings: number): InningsSummary => {
     const inningsBalls = ballEvents.filter(b => b.innings === innings && !b.is_deleted);
@@ -216,8 +248,8 @@ export function useMatch(matchId: string | null) {
         stats.overs = Math.floor(stats.balls / 6);
       }
       
-      stats.runs_conceded += ball.runs + ball.extras_runs;
-      if (ball.is_wicket && ball.wicket_type !== 'run_out') {
+      stats.runs_conceded += bowlerRunsConceded(ball);
+      if (isBowlerWicket(ball)) {
         stats.wickets++;
       }
 
@@ -254,23 +286,7 @@ export function useMatch(matchId: string | null) {
       inningsBalls.filter(b => b.is_wicket && b.wicket_player_id).map(b => b.wicket_player_id)
     );
 
-    // Start with positions recorded on the last ball
-    let striker: string | null = lastBall.striker_id;
-    let nonStriker: string | null = lastBall.non_striker_id;
-
-    // Apply strike rotation that would occur AFTER the last ball:
-    // 1. Swap on odd total runs (excluding wides)
-    // 2. Swap at end of over (ball 6 and legal)
-    const totalRuns = lastBall.runs + lastBall.extras_runs;
-    const wasWide = lastBall.extras_type === 'wide';
-    const wasLegal = lastBall.is_legal_delivery;
-    const wasEndOfOver = wasLegal && lastBall.ball_number === 6;
-
-    const swapForRuns = !wasWide && totalRuns % 2 === 1;
-    // XOR: swap if exactly one condition is true
-    if (swapForRuns !== wasEndOfOver) {
-      [striker, nonStriker] = [nonStriker, striker];
-    }
+    const [striker, nonStriker] = nextBatsmen(lastBall);
 
     // If a batsman was dismissed on the last ball, we still show them until
     // the next ball is recorded with the replacement. This ensures we always

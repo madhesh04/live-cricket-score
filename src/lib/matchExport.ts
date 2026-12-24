@@ -28,6 +28,10 @@ interface ExportData {
   winner: Team | null;
 }
 
+// jspdf-autotable records where the last table ended on the document itself.
+const lastTableY = (doc: unknown) =>
+  (doc as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+
 export function exportToExcel(data: ExportData) {
   const workbook = XLSX.utils.book_new();
 
@@ -190,7 +194,7 @@ export function exportToPDF(data: ExportData) {
     margin: { left: 14, right: 14 },
   });
 
-  yPos = (doc as any).lastAutoTable.finalY + 10;
+  yPos = lastTableY(doc) + 10;
 
   // 1st Innings Bowling Table
   doc.setFont('helvetica', 'bold');
@@ -214,7 +218,7 @@ export function exportToPDF(data: ExportData) {
   });
 
   // Add new page if needed
-  yPos = (doc as any).lastAutoTable.finalY + 15;
+  yPos = lastTableY(doc) + 15;
   if (yPos > 200) {
     doc.addPage();
     yPos = 20;
@@ -248,7 +252,7 @@ export function exportToPDF(data: ExportData) {
     margin: { left: 14, right: 14 },
   });
 
-  yPos = (doc as any).lastAutoTable.finalY + 10;
+  yPos = lastTableY(doc) + 10;
 
   // 2nd Innings Bowling Table
   doc.setFont('helvetica', 'bold');
@@ -272,7 +276,7 @@ export function exportToPDF(data: ExportData) {
   });
 
   // Footer
-  const finalY = (doc as any).lastAutoTable.finalY + 15;
+  const finalY = lastTableY(doc) + 15;
   doc.setFontSize(8);
   doc.setTextColor(128);
   doc.text(`Generated on ${new Date().toLocaleString()}`, pageWidth / 2, finalY, { align: 'center' });

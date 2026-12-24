@@ -56,11 +56,14 @@ export interface Match {
   team_b?: Team;
   result?: MatchResult;
   winner_team_id?: string;
+  team_a_wicket_limit?: number | null;
+  team_b_wicket_limit?: number | null;
   is_super_over?: boolean;
   parent_match_id?: string;
   tournament_id?: string;
   show_summary_on_live?: boolean;
   is_break_active?: boolean;
+  break_audio_enabled?: boolean;
   break_duration_seconds?: number;
   break_started_at?: string;
   crowd_audio_enabled?: boolean;

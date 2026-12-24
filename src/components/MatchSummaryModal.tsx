@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
+import { bowlerRunsConceded, compareDeliveries, isBowlerWicket } from '@/lib/scoring';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -49,7 +50,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
           .in('team_id', [match.team_a_id, match.team_b_id])
       ]);
       
-      setBallEvents((ballRes.data || []) as BallEvent[]);
+      setBallEvents(((ballRes.data || []) as BallEvent[]).sort(compareDeliveries));
       setPlayers((playerRes.data || []) as Player[]);
       setLoading(false);
     };
@@ -145,8 +146,8 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
         stats.overs = Math.floor(stats.balls / 6);
       }
       
-      stats.runs_conceded += ball.runs + ball.extras_runs;
-      if (ball.is_wicket && ball.wicket_type !== 'run_out') {
+      stats.runs_conceded += bowlerRunsConceded(ball);
+      if (isBowlerWicket(ball)) {
         stats.wickets++;
       }
 
@@ -212,8 +213,8 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
     }));
   };
 
-  const innings1 = useMemo(() => getInningsData(1), [ballEvents]);
-  const innings2 = useMemo(() => getInningsData(2), [ballEvents]);
+  const innings1 = getInningsData(1);
+  const innings2 = getInningsData(2);
   
   // Determine batting team for each innings based on toss
   const getBattingTeam = (innings: number) => {
