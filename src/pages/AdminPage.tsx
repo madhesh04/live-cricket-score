@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScoringPanel } from "@/components/ScoringPanel";
 import { ScoreStrip } from "@/components/ScoreStrip";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { MatchSummaryModal } from "@/components/MatchSummaryModal";
 import { TournamentCard } from "@/components/TournamentCard";
 import { PointsTable } from "@/components/PointsTable";
@@ -655,7 +656,12 @@ export default function AdminPage() {
       .delete()
       .eq("id", playerId);
     if (error) {
-      toast.error(error.message);
+      // 23503: ball records still point at this player.
+      toast.error(
+        error.code === "23503"
+          ? "This player has match history, so they can't be deleted"
+          : error.message,
+      );
       return;
     }
     toast.success("Player deleted");
@@ -1552,15 +1558,10 @@ export default function AdminPage() {
                             </div>
                           </div>
                           {canDelete ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => handleDeleteTeam(team.id)}
-                              title="Delete team"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
+                            <ConfirmDelete
+                              what={team.name}
+                              onConfirm={() => handleDeleteTeam(team.id)}
+                            />
                           ) : (
                             <div className="text-xs text-muted-foreground max-w-[100px] text-right">
                               Delete players first
@@ -1678,14 +1679,10 @@ export default function AdminPage() {
                                     #{player.jersey_number}
                                   </span>
                                 )}
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                  onClick={() => handleDeletePlayer(player.id)}
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </Button>
+                                <ConfirmDelete
+                              what={player.name}
+                              onConfirm={() => handleDeletePlayer(player.id)}
+                            />
                               </div>
                             </div>
                           </CardContent>
@@ -1741,14 +1738,10 @@ function MatchStartCard({
               {match.venue} • {match.total_overs} Overs
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            onClick={() => onDelete(match.id)}
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          <ConfirmDelete
+                              what={`${teamA.short_name} v ${teamB.short_name}`}
+                              onConfirm={() => onDelete(match.id)}
+                            />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-border">
