@@ -82,7 +82,7 @@ export function BreakOverlay({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-40 bg-gradient-to-br from-background via-background to-primary/10 flex flex-col"
+          className="fixed inset-0 z-40 bg-background bg-gradient-to-br from-background via-background to-primary/10 flex flex-col"
         >
           {/* Top Section - Break Info */}
           <div className="flex-1 flex items-center justify-center">
