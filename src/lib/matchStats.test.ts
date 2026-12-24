@@ -13,7 +13,6 @@ describe("matchStats", () => {
     expect([s.first, s.second]).toEqual(["BBB", "AAA"]);
     expect(s.summary).toBe("BBB are 40/0 after 4.0 overs.");
     expect(s.facts).toEqual(["Run rate 10.00", "At this rate: 50 from 5 overs"]);
-    expect(s.estimate).toBeNull();
   });
 
   it("describes a chase using the chasing side's figures", () => {
@@ -26,8 +25,7 @@ describe("matchStats", () => {
     expect(matchStats(match, teams[0], teams[1], innings(40, 30), innings(41, 20)).summary).toBe("AAA have passed the target of 41.");
   });
 
-  it("gives an estimate that always totals 100", () => {
-    const s = matchStats(match, teams[0], teams[1], innings(40, 30), innings(30, 20));
-    expect(s.estimate).toEqual({ first: 70, second: 30 });
+  it("offers no win prediction", () => {
+    expect(matchStats(match, teams[0], teams[1], innings(40, 30), innings(30, 20))).not.toHaveProperty("estimate");
   });
 });

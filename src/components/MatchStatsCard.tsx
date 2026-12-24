@@ -30,18 +30,6 @@ export function MatchStatsCard({ match, teamA, teamB, innings1Summary, innings2S
               <li key={fact}>{fact}</li>
             ))}
           </ul>
-          {stats.estimate && match.status === "live" && (
-            <div className="space-y-1 border-t border-border pt-3">
-              <p className="text-sm text-muted-foreground">Rough estimate, from the run difference only</p>
-              <div className="flex justify-between font-display text-lg font-semibold">
-                <span>{stats.first} {stats.estimate.first}%</span>
-                <span>{stats.estimate.second}% {stats.second}</span>
-              </div>
-              <div className="h-3 overflow-hidden rounded bg-muted">
-                <div className="h-full bg-primary" style={{ width: `${stats.estimate.first}%` }} />
-              </div>
-            </div>
-          )}
         </>
       )}
     </section>

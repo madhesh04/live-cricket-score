@@ -30,14 +30,12 @@ export function matchStats(
         `Run rate ${runRate.toFixed(2)}`,
         `At this rate: ${Math.round(runRate * match.total_overs)} from ${match.total_overs} overs`,
       ],
-      estimate: null,
     };
   }
 
   const target = firstInnings.total_runs + 1;
   const need = target - chase.total_runs;
   const left = totalBalls - chase.legal_balls;
-  const lead = Math.max(10, Math.min(90, 50 + (firstInnings.total_runs - chase.total_runs) * 2));
   return {
     first,
     second,
@@ -47,6 +45,5 @@ export function matchStats(
       `Required rate ${rate(Math.max(need, 0), left).toFixed(2)}`,
       `Wickets lost ${chase.wickets}`,
     ],
-    estimate: { first: lead, second: 100 - lead },
   };
 }

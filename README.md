@@ -53,7 +53,7 @@ Built with modern web technologies, NeoScorer provides seamless real-time update
 - ⚡ **Real-time scoring** with instant updates across all connected devices
 - 🏆 **Ball-by-ball tracking** with comprehensive delivery types and dismissal modes
 - 📊 **Live statistics** including run rates, strike rates, and bowling figures
-- 📈 **Match stats** with run rates, required rate and a rough win estimate
+- 📈 **Match stats** with run rates, projected total and required rate
 - 📱 **Responsive design** optimized for desktop, tablet, and mobile devices
 - 📺 **TV dashboard** with large-screen optimized interface for broadcasting
 
@@ -328,8 +328,8 @@ The application uses a hybrid approach for real-time updates:
 
 ## Match Stats
 
-The viewer page works out run rate, projected total, required rate and a rough
-win estimate from the score, in the browser. It does not use an AI model.
+The viewer page works out run rate, projected total and required rate from the
+score, in the browser. It does not use an AI model.
 
 `supabase/functions/cricket-ai-insights` is an earlier AI function that the app
 does not call. If it is still deployed, delete it.
