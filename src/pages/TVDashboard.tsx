@@ -3,12 +3,9 @@ import { useMatch } from "@/hooks/useMatch";
 import { useCelebrations } from "@/hooks/useCelebrations";
 import { useCrowdAudioSync } from "@/hooks/useCrowdAudioSync";
 import { LiveScoreCard } from "@/components/LiveScoreCard";
-import { BallByBall } from "@/components/BallByBall";
+import { BallChip } from "@/components/BallByBall";
 import { BatsmenCard } from "@/components/BatsmenCard";
 import { BowlerCard } from "@/components/BowlerCard";
-import { AIInsightsCard } from "@/components/AIInsightsCard";
-import { MatchSummaryPanel } from "@/components/MatchSummaryPanel";
-import { MatchChartsPanel } from "@/components/MatchChartsPanel";
 import { CelebrationOverlay } from "@/components/CelebrationOverlay";
 import { SummaryOverlay } from "@/components/SummaryOverlay";
 import { BreakOverlay } from "@/components/BreakOverlay";
@@ -149,34 +146,19 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
         />
       )}
 
-      <div className="min-h-screen bg-background p-4 lg:p-8 flex flex-col">
-        {/* Top Bar - Branding & Time */}
-        <div className="flex items-center justify-between mb-4 lg:mb-8">
-          <div className="flex items-center gap-2 lg:gap-4">
-            <h1 className="font-display text-xl lg:text-4xl font-bold gradient-text-primary">
-              CricketScore
-            </h1>
-            {match.status === "live" && (
-              <div className="live-indicator">
-                <span className="font-display font-bold text-live text-sm lg:text-2xl">
-                  LIVE
-                </span>
-              </div>
-            )}
-          </div>
+      {/* One screen, no scrolling: a TV across the ground has no one to scroll it. */}
+      <div className="flex h-screen flex-col gap-4 overflow-hidden bg-background p-4 xl:p-6">
+        <header className="flex items-center justify-between gap-4">
+          <h1 className="truncate font-display text-3xl font-semibold leading-snug xl:text-5xl xl:leading-snug">
+            {teamA.name} v {teamB.name}
+          </h1>
+          <span className="shrink-0 font-display text-3xl tabular-nums text-muted-foreground xl:text-4xl">
+            {currentTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </span>
+        </header>
 
-          <div className="font-display text-lg lg:text-3xl text-muted-foreground">
-            {currentTime.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </div>
-        </div>
-
-        {/* Main Grid - Responsive */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 flex-1 overflow-auto pb-16">
-          {/* Score Card - Full width on mobile, 8 cols on desktop */}
-          <div className="lg:col-span-8">
+        <main className="grid min-h-0 flex-1 grid-cols-12 gap-4">
+          <div className="col-span-7 min-h-0">
             <LiveScoreCard
               match={match}
               teamA={teamA}
@@ -187,70 +169,25 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
               variant="tv"
             />
           </div>
-
-          {/* Right Panel - Stack on mobile */}
-          <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:gap-6">
+          <div className="col-span-5 flex min-h-0 flex-col gap-4">
             <BatsmenCard
               batsmen={batsmenAtCrease.length ? batsmenAtCrease : batsmen}
               currentStriker={striker}
               variant="tv"
             />
-            <BowlerCard
-              bowlers={bowlers}
-              currentBowler={currentBowler}
-              variant="tv"
-            />
+            <BowlerCard bowlers={bowlers} currentBowler={currentBowler} variant="tv" />
+            <div className="score-card-tv min-h-0 flex-1">
+              <h3 className="mb-3 font-display text-2xl font-semibold">This over</h3>
+              <div className="flex flex-wrap gap-3">
+                {recentBalls
+                  .filter((b) => b.over_number === recentBalls[recentBalls.length - 1].over_number)
+                  .map((ball) => (
+                    <BallChip key={ball.id} ball={ball} className="h-16 min-w-16 text-3xl" />
+                  ))}
+              </div>
+            </div>
           </div>
-
-          {/* Bottom Panel - Ball by Ball & Match Summary */}
-          <div className="lg:col-span-6">
-            <BallByBall balls={recentBalls} variant="tv" />
-          </div>
-
-          <div className="lg:col-span-6">
-            <MatchSummaryPanel
-              match={match}
-              teamA={teamA}
-              teamB={teamB}
-              batsmen={batsmen}
-              bowlers={bowlers}
-              currentStriker={striker}
-              currentNonStriker={nonStriker}
-              variant="tv"
-            />
-          </div>
-
-          {/* Charts Panel - Full Width */}
-          <div className="lg:col-span-12">
-            <MatchChartsPanel
-              ballEvents={ballEvents}
-              currentInnings={currentInnings}
-              teamA={teamA}
-              teamB={teamB}
-              variant="tv"
-            />
-          </div>
-
-          {/* AI Insights - Full Width */}
-          <div className="lg:col-span-12">
-            <AIInsightsCard
-              match={match}
-              teamA={teamA}
-              teamB={teamB}
-              innings1Summary={innings1Summary}
-              innings2Summary={innings2Summary}
-              variant="tv"
-            />
-          </div>
-        </div>
-
-        {/* Match Info Footer */}
-        <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border px-4 lg:px-8 py-3 flex justify-between text-muted-foreground text-sm lg:text-lg">
-          <span className="truncate">{match.venue}</span>
-          <span className="font-display truncate ml-4">
-            {teamA.name} vs {teamB.name} • {match.total_overs} Overs
-          </span>
-        </div>
+        </main>
       </div>
     </>
   );
