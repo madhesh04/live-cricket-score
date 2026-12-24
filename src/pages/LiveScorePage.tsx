@@ -6,7 +6,7 @@ import { LiveScoreCard } from "@/components/LiveScoreCard";
 import { BallByBall } from "@/components/BallByBall";
 import { BatsmenCard } from "@/components/BatsmenCard";
 import { BowlerCard } from "@/components/BowlerCard";
-import { AIInsightsCard } from "@/components/AIInsightsCard";
+import { MatchStatsCard } from "@/components/MatchStatsCard";
 import { SummaryOverlay } from "@/components/SummaryOverlay";
 import { BreakOverlay } from "@/components/BreakOverlay";
 import { CelebrationOverlay } from "@/components/CelebrationOverlay";
@@ -175,9 +175,9 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
               <BallByBall balls={recentBalls} />
             </div>
 
-            {/* Right Column - AI Insights */}
+            {/* Right column */}
             <div className="space-y-6">
-              <AIInsightsCard
+              <MatchStatsCard
                 match={match}
                 teamA={teamA}
                 teamB={teamB}

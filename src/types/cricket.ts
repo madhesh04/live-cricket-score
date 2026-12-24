@@ -136,13 +136,3 @@ export interface MatchContext {
   requiredRunRate?: number;
   projectedScore?: number;
 }
-
-export interface AIInsight {
-  summary: string;
-  prediction: string;
-  winProbability: {
-    teamA: number;
-    teamB: number;
-  };
-  keyFactors: string[];
-}
