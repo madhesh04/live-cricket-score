@@ -1,4 +1,6 @@
-// Draws the app icon, splash screens and store graphics. Run: node scripts/make-brand-images.cjs
+// Draws the app icon, splash screens and store graphics.
+// Needs Chromium for Playwright once: npx playwright install chromium
+// Then run: node scripts/make-brand-images.cjs
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");

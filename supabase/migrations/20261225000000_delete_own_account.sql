@@ -8,6 +8,8 @@ BEGIN
   IF me IS NULL THEN
     RAISE EXCEPTION 'Sign in first' USING ERRCODE = 'insufficient_privilege';
   END IF;
+  -- One deletion at a time, so two admins cannot each count the other and both leave.
+  PERFORM pg_advisory_xact_lock(hashtext('public.delete_own_account'));
   IF public.has_role(me, 'admin')
      AND NOT EXISTS (SELECT 1 FROM public.user_roles WHERE role = 'admin' AND user_id <> me) THEN
     RAISE EXCEPTION 'You are the only admin. Make someone else an admin first.';

@@ -139,7 +139,7 @@ export default function LiveScorePage({ matchId }: LiveScorePageProps) {
 
       <div className="app-surface min-h-screen bg-background">
         {/* Header */}
-        <header className="border-b border-border bg-card/50 backdrop-blur sticky top-0 z-10">
+        <header className="border-b border-border bg-card/50 backdrop-blur sticky top-[var(--safe-top)] z-10">
           <div className="container py-4">
             <div className="flex items-center justify-between">
               <h1 className="font-display text-xl font-bold">

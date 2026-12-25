@@ -15,7 +15,9 @@ export const authRedirectUrl = (origin: string) =>
  */
 export async function saveFile(name: string, base64: string, download: () => void) {
   if (!Capacitor.isNativePlatform()) return download();
-  const { uri } = await Filesystem.writeFile({ path: name, data: base64, directory: Directory.Cache });
+  // A slash in a team name would be read as a folder that does not exist.
+  const path = name.replace(/[/\\]/g, "-");
+  const { uri } = await Filesystem.writeFile({ path, data: base64, directory: Directory.Cache });
   await Share.share({ title: name, files: [uri] });
 }
 

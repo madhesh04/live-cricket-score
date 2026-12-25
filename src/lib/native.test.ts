@@ -38,4 +38,9 @@ describe("saveFile", () => {
     expect(writeFile).toHaveBeenCalledWith({ path: "r.pdf", data: "QUJD", directory: "CACHE" });
     expect(share).toHaveBeenCalledWith({ title: "r.pdf", files: ["file:///cache/r.pdf"] });
   });
+  it("keeps a slash in a team name from being read as a folder", async () => {
+    platform.native = true;
+    await saveFile("A/B_vs_C\\D.pdf", "QUJD", vi.fn());
+    expect(writeFile).toHaveBeenCalledWith({ path: "A-B_vs_C-D.pdf", data: "QUJD", directory: "CACHE" });
+  });
 });

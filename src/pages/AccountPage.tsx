@@ -22,9 +22,14 @@ export default function AccountPage() {
       toast.error(error.message);
       return;
     }
-    await supabase.auth.signOut({ scope: "local" });
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
     toast.success("Your account has been deleted");
-    navigate("/");
+    if (!signOutError) return navigate("/");
+    // Sign-out keeps the session if its request fails. The account is gone, so drop it here.
+    Object.keys(localStorage)
+      .filter((key) => key.endsWith("-auth-token"))
+      .forEach((key) => localStorage.removeItem(key));
+    window.location.assign("/");
   };
 
   return (

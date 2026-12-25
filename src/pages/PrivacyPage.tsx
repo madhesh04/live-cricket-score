@@ -46,7 +46,8 @@ export default function PrivacyPage() {
         <p>
           We keep your account until you delete it. You can{" "}
           <Link to="/account" className="text-primary underline">delete your account</Link> at any time;
-          your email address and role are removed. Match records are not linked to accounts and remain.
+          your email address and role are removed. Match records are not linked to accounts and remain. If
+          you are the only admin, make another account an admin first.
         </p>
         <p>If your name appears in a match as a player and you want it removed, contact us.</p>
       </Section>

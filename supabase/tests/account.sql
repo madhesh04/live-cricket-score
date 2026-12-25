@@ -17,7 +17,7 @@ DO $$
 BEGIN
   BEGIN
     PERFORM delete_own_account();
-    RAISE EXCEPTION 'the only admin deleted themselves';
+    RAISE EXCEPTION 'the only admin deleted themselves' USING ERRCODE = 'assert_failure';
   EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE '%only admin%', SQLERRM;
   END;
 END $$;

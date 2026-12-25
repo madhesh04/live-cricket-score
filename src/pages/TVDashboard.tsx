@@ -148,7 +148,7 @@ export default function TVDashboard({ matchId }: TVDashboardProps) {
       )}
 
       {/* One screen, no scrolling: a TV across the ground has no one to scroll it. */}
-      <div className="app-surface flex h-screen flex-col gap-4 overflow-hidden bg-background p-4 xl:p-6">
+      <div className="app-surface flex h-[calc(100dvh-var(--safe-top)-var(--safe-bottom))] flex-col gap-4 overflow-hidden bg-background p-4 xl:p-6">
         <header className="flex items-center justify-between gap-4">
           <h1 className="truncate font-display text-3xl font-semibold leading-snug xl:text-5xl xl:leading-snug">
             {teamA.name} v {teamB.name}
