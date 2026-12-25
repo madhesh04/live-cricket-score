@@ -11,7 +11,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** An in-memory stand-in for the Supabase REST API, with switches to make calls fail or lag. */
 export class Fake {
-  fault = { patchMatches: false, getBalls: false, slowMatchPatch: 0, slowPlayers: 0 };
+  fault = { patchMatches: false, getBalls: false, slowMatchPatch: 0, slowPlayers: 0, playerHasHistory: false };
   private n = 0;
   teams = [
     { id: "t1", name: "Chennai Strikers", short_name: "CHS" },
@@ -105,6 +105,16 @@ export class Fake {
           if (this.fault.slowMatchPatch) await sleep(this.fault.slowMatchPatch);
         }
         this.db[table].filter(matches).forEach((r) => Object.assign(r, req.postDataJSON()));
+        return route.fulfill({ status: 204, headers });
+      }
+      if (req.method() === "DELETE") {
+        if (table === "players" && this.fault.playerHasHistory)
+          return route.fulfill({
+            status: 409, headers, contentType: "application/json",
+            body: '{"code":"23503","message":"violates foreign key constraint"}',
+          });
+        this.db[table] = this.db[table].filter((r) => !matches(r));
+        if (table === "teams") this.teams = this.db[table] as typeof this.teams;
         return route.fulfill({ status: 204, headers });
       }
       if (table === "ball_events" && this.fault.getBalls) return fail();

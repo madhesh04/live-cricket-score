@@ -27,7 +27,8 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
-      <Sonner />
+      {/* At the top, so a message never covers the scoring buttons. */}
+      <Sonner position="top-center" duration={2500} />
       <BrowserRouter>
         <Backdrop />
         <Routes>
