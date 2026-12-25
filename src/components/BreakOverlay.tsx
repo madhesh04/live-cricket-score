@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import sponsorLogo from '@/assets/sponsor-logo.png';
 import adBanner from '@/assets/ad-banner.png';
 import { startAmbientAudio, stopAmbientAudio } from '@/lib/ambientAudio';
-import iplAudio from '@/assets/Ipl.mp3';
+import breakTheme from '@/assets/break-theme.mp3';
 
 interface BreakOverlayProps {
   isActive: boolean;
@@ -29,7 +29,7 @@ export function BreakOverlay({
     let audio: HTMLAudioElement | null = null;
     
     if (isActive && audioEnabled) {
-      audio = new Audio(iplAudio);
+      audio = new Audio(breakTheme);
       audio.loop = true;
       audio.volume = 0.5;
       audio.play().catch(console.warn);
@@ -153,7 +153,7 @@ export function BreakOverlay({
             </div>
           </div>
 
-          {/* Sponsor Section */}
+          {/* Brand */}
           <motion.div
             initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -161,14 +161,11 @@ export function BreakOverlay({
             className={`${isTv ? 'pb-8 px-8' : 'pb-4 px-4'}`}
           >
             <div className={`mx-auto ${isTv ? 'max-w-5xl' : 'max-w-3xl'} flex flex-col items-center gap-6`}>
-              {/* Sponsor Logo - Clean Display */}
+              {/* Logo */}
               <div className="flex flex-col items-center gap-3">
-                <p className={`text-muted-foreground/60 uppercase tracking-widest ${isTv ? 'text-lg' : 'text-xs'}`}>
-                  Sponsored By
-                </p>
                 <motion.img
                   src={sponsorLogo}
-                  alt="Sponsor Logo"
+                  alt="NeoScorer"
                   className={`${isTv ? 'h-24 w-48' : 'h-16 w-32'} object-contain`}
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -176,7 +173,7 @@ export function BreakOverlay({
                 />
               </div>
 
-              {/* Ad Banner - Full Width */}
+              {/* Banner */}
               <motion.div 
                 className={`w-full ${isTv ? 'max-w-4xl' : 'max-w-2xl'} relative`}
                 initial={{ y: 20, opacity: 0 }}
@@ -190,7 +187,7 @@ export function BreakOverlay({
                 <div className="relative rounded-xl overflow-hidden border border-primary/20 shadow-lg shadow-primary/10">
                   <img
                     src={adBanner}
-                    alt="Advertisement"
+                    alt=""
                     className={`w-full ${isTv ? 'h-40' : 'h-24'} object-cover`}
                   />
                 </div>

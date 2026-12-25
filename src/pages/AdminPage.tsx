@@ -701,7 +701,7 @@ export default function AdminPage() {
   return (
     <div className="app-surface min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border bg-card/50 sticky top-0 z-10">
+      <header className="border-b border-border bg-card/50 sticky top-[var(--safe-top)] z-10">
         <div className="container py-2 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => navigate("/")}>

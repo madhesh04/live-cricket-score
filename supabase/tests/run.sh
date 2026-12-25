@@ -16,3 +16,5 @@ for f in "$here"/../migrations/*.sql; do run "$f"; done
 run "$here/rls.sql"
 run "$here/wicket_limits.sql"
 run "$here/undo.sql"
+run "$here/account.sql"
+"$here/account_race.sh" "$dir"

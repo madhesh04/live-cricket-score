@@ -11,7 +11,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** An in-memory stand-in for the Supabase REST API, with switches to make calls fail or lag. */
 export class Fake {
-  fault = { patchMatches: false, getBalls: false, slowMatchPatch: 0, slowPlayers: 0, playerHasHistory: false };
+  rpcCalls: string[] = [];
+  fault = { patchMatches: false, getBalls: false, slowMatchPatch: 0, slowPlayers: 0, playerHasHistory: false, signOut: false };
   private n = 0;
   teams = [
     { id: "t1", name: "Chennai Strikers", short_name: "CHS" },
@@ -75,6 +76,11 @@ export class Fake {
         route.fulfill({ status: 500, headers, contentType: "application/json", body: '{"message":"boom"}' });
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
 
+      if (url.pathname.includes("/rpc/")) this.rpcCalls.push(table);
+      if (table === "delete_own_account") return route.fulfill({ status: 204, headers });
+      if (url.pathname.startsWith("/auth/"))
+        return route.fulfill({ status: this.fault.signOut ? 500 : 204, headers });
+
       if (table === "undo_delivery") {
         if (this.fault.patchMatches) return fail();
         const ball = this.db.ball_events.find((r) => r.id === req.postDataJSON()._ball_id)!;
@@ -131,10 +137,13 @@ export class Fake {
       });
     });
     await page.addInitScript(() => {
-      localStorage.setItem("sb-fake-auth-token", JSON.stringify({
-        access_token: "x.y.z", refresh_token: "r", expires_at: 4102444800,
-        token_type: "bearer", user: { id: "u", email: "a@b.c" },
-      }));
+      if (!sessionStorage.getItem("signed-in-once")) {
+        sessionStorage.setItem("signed-in-once", "1");
+        localStorage.setItem("sb-fake-auth-token", JSON.stringify({
+          access_token: "x.y.z", refresh_token: "r", expires_at: 4102444800,
+          token_type: "bearer", user: { id: "u", email: "a@b.c" },
+        }));
+      }
       const w = window as unknown as { __audio: string };
       w.__audio = "silent";
       HTMLMediaElement.prototype.play = function () { w.__audio = "playing"; return Promise.resolve(); };

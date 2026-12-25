@@ -6,7 +6,9 @@ import "@fontsource/barlow-condensed/700.css";
 import { createRoot } from "react-dom/client";
 import { initAppearance } from "@/hooks/useAppearance";
 import App from "./App.tsx";
+import { initBackButton } from "@/lib/native";
 import "./index.css";
 
 initAppearance();
+void initBackButton();
 createRoot(document.getElementById("root")!).render(<App />);

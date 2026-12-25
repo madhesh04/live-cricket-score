@@ -447,6 +447,10 @@ export type Database = {
       }
     }
     Functions: {
+      delete_own_account: {
+        Args: never
+        Returns: undefined
+      }
       undo_delivery: {
         Args: { _ball_id: string }
         Returns: undefined

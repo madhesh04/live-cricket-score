@@ -78,6 +78,27 @@
   }
 }
 
+/* Keep content clear of the status and navigation bars in the Android app. */
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+/* Scrolled content must not show through behind the status bar. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: hsl(var(--background));
+  z-index: 40;
+}
+body {
+  padding: var(--safe-top)
+    var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+    var(--safe-bottom)
+    var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+
 @layer base {
   * {
     @apply border-border;

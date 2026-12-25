@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { authRedirectUrl } from "@/lib/native";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -97,7 +98,7 @@ export default function AuthPage() {
       password,
       options: {
         // after email confirmation, redirect user back to auth page
-        emailRedirectTo: `${window.location.origin}/auth`,
+        emailRedirectTo: authRedirectUrl(window.location.origin),
       },
     });
 
