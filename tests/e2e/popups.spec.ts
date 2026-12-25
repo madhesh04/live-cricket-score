@@ -37,3 +37,16 @@ test("the break screen hides the page behind it", async ({ page, fake }) => {
   // A solid colour under the gradient, so nothing shows through.
   await expect(screen).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
+
+test("Excel and PDF downloads still work on the website", async ({ page, fake }) => {
+  finishedTournamentMatch(fake);
+  await page.goto("/admin");
+  await page.getByRole("button", { name: /View Details/ }).click();
+  for (const [button, extension] of [["Excel", ".xlsx"], ["PDF", ".pdf"]]) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("dialog").getByRole("button", { name: button }).click(),
+    ]);
+    expect(download.suggestedFilename()).toContain(extension);
+  }
+});

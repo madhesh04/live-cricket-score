@@ -1,3 +1,4 @@
+import { saveFile } from '@/lib/native';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -32,7 +33,7 @@ interface ExportData {
 const lastTableY = (doc: unknown) =>
   (doc as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
-export function exportToExcel(data: ExportData) {
+export async function exportToExcel(data: ExportData) {
   const workbook = XLSX.utils.book_new();
 
   // Match Summary Sheet
@@ -127,10 +128,12 @@ export function exportToExcel(data: ExportData) {
 
   // Download
   const fileName = `${data.teamA.short_name}_vs_${data.teamB.short_name}_${new Date().toISOString().split('T')[0]}.xlsx`;
-  XLSX.writeFile(workbook, fileName);
+  await saveFile(fileName, XLSX.write(workbook, { type: 'base64', bookType: 'xlsx' }), () =>
+    XLSX.writeFile(workbook, fileName),
+  );
 }
 
-export function exportToPDF(data: ExportData) {
+export async function exportToPDF(data: ExportData) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   
@@ -283,5 +286,5 @@ export function exportToPDF(data: ExportData) {
 
   // Download
   const fileName = `${data.teamA.short_name}_vs_${data.teamB.short_name}_${new Date().toISOString().split('T')[0]}.pdf`;
-  doc.save(fileName);
+  await saveFile(fileName, doc.output('datauristring').split(',')[1], () => doc.save(fileName));
 }

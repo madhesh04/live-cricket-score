@@ -14,7 +14,7 @@ const play = (fake: import("./fake-backend").Fake) => {
   );
 };
 
-for (const path of ["/", "/live/m1", "/admin", "/auth"]) {
+for (const path of ["/", "/live/m1", "/admin", "/auth", "/privacy", "/account"]) {
   for (const width of [360, 390]) {
     test(`${path} fits a ${width}px phone`, async ({ page, fake }) => {
       play(fake);

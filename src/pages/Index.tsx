@@ -1,6 +1,6 @@
 import { AppearanceButton } from "@/components/AppearanceButton";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -192,6 +192,11 @@ export default function Index() {
         </section>
         )}
       </main>
+
+      <footer className="container flex gap-4 pb-6 text-sm text-muted-foreground">
+        <Link to="/privacy" className="underline">Privacy policy</Link>
+        <Link to="/account" className="underline">Your account</Link>
+      </footer>
     </div>
   );
 }

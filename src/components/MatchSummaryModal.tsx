@@ -11,7 +11,13 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { AreaChart, Area, XAxis, YAxis, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { Trophy, Target, Zap, TrendingUp, User, Calendar, MapPin, Clock, Equal, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { exportToExcel, exportToPDF } from '@/lib/matchExport';
+import { toast } from 'sonner';
 import type { Match, Team, Player, BallEvent, BatsmanStats, BowlerStats } from '@/types/cricket';
+
+// Closing the Android share sheet also rejects; that is not a failure.
+const reportExportError = (error: Error) => {
+  if (!/cancell?ed/i.test(error.message)) toast.error('Could not save the file');
+};
 
 interface MatchSummaryModalProps {
   match: Match | null;
@@ -301,7 +307,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                       bowlers1: getBowlerStats(1),
                       bowlers2: getBowlerStats(2),
                       winner,
-                    });
+                    }).catch(reportExportError);
                   }}
                   disabled={loading}
                   className="gap-2"
@@ -327,7 +333,7 @@ export function MatchSummaryModal({ match, teams, open, onClose }: MatchSummaryM
                       bowlers1: getBowlerStats(1),
                       bowlers2: getBowlerStats(2),
                       winner,
-                    });
+                    }).catch(reportExportError);
                   }}
                   disabled={loading}
                   className="gap-2"
